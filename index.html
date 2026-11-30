@@ -64,6 +64,7 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .rtx>span{min-width:0}.rtx .rt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtx small{display:block;color:var(--muted);font-size:12px}.rtx b{white-space:nowrap}
 #appToast.has-undo{display:flex;align-items:center;width:max-content}.toast-undo{all:unset;box-sizing:border-box;margin-left:16px;padding:4px 2px;color:var(--theme-mid);font-weight:700;cursor:pointer;text-decoration:underline}
 .top .gear{order:1}.top .top-right{order:2}
+.home-chai{cursor:pointer}.home-chai .hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.home-chai .hc-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.home-chai .hc-tile small{display:block;color:var(--muted);font-size:13px}.home-chai .hc-tile b{display:block;font-size:30px;font-weight:650;line-height:1.1;margin:3px 0 2px;font-variant-numeric:tabular-nums}.home-chai .hc-tile b.zero{color:var(--muted);font-weight:500}.home-chai .hc-tile span{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -83,6 +84,7 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
  <div class="summary expense-summary">
   <div class="card primary-spend"><small>Monthly Spending</small><div class="amount" id="expenseTotal">₹0</div></div>
   <div class="card today-card"><div class="today-card-head"><small>Today's Expenses</small><span id="todayTransactionCount">0 transactions</span></div><div class="today-total" id="todayExpenseTotal">₹0</div><div class="today-breakdown"><div><span>Tea</span><strong id="todayTeaTotal">₹0</strong></div><div><span>Cigarettes</span><strong id="todayCigaretteTotal">₹0</strong></div><div><span>Other expenses</span><strong id="todayOtherTotal">₹0</strong></div></div></div>
+  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid"><div class="hc-tile"><small>Cigarettes</small><b id="homeCigCount">0</b><span id="homeCigSub">None yet</span></div><div class="hc-tile"><small>Chai</small><b id="homeTeaCount">0</b><span id="homeTeaSub">None yet</span></div></div></div>
  </div>
 </header>
  <div class="sectionhead"><h2>Quick actions</h2><span class="subtle" id="todayLabel"></span></div>
@@ -210,7 +212,18 @@ window.refreshExpenseApp=function(){transactions=load();render();if(window.rende
 function monthItems(m){return transactions.filter(t=>t.date&&t.date.slice(0,7)===m)}
 function sum(arr,type){return arr.filter(t=>t.type===type).reduce((s,t)=>s+Number(t.amount),0)}
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderHomeChai(){
+ if(!document.getElementById('homeChai'))return;
+ const d=today();let oc=[];try{oc=JSON.parse(localStorage.getItem('myExpenses.chai.oc.v1')||'[]')}catch(e){}
+ const mine=transactions.filter(t=>t.type==='expense'&&t.date===d&&t.chaiMeta&&t.chaiMeta.owner==='my');
+ const paidCig=mine.filter(t=>t.chaiMeta.kind==='cigarette').length,paidTea=mine.length-paidCig;
+ const ocCig=oc.filter(o=>o.date===d&&o.kind==='cigarette').length,ocTea=oc.filter(o=>o.date===d&&o.kind!=='cigarette').length;
+ const sub=(p,f)=>p+f===0?'None yet':p+' bought'+(f?' · '+f+' OC':'');
+ const put=(n,total,s)=>{const b=document.getElementById('home'+n+'Count');b.textContent=total;b.classList.toggle('zero',total===0);document.getElementById('home'+n+'Sub').textContent=s};
+ put('Cig',paidCig+ocCig,sub(paidCig,ocCig));put('Tea',paidTea+ocTea,sub(paidTea,ocTea));
+}
 function render(){
+ renderHomeChai();
  const m=monthNow(), items=monthItems(m).filter(t=>t.type==='expense'), expenses=transactions.filter(t=>t.type==='expense');
  document.getElementById('monthLabel').textContent=new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(new Date());
  document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'});
@@ -309,7 +322,7 @@ function renderReports(){
  if(c){const pick=e=>{const r=c.getBoundingClientRect(),n=c.children.length,i=Math.min(n-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*n)));setReportDay(c.children[i].dataset.d)};
   c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch(x){}pick(e)};c.onpointermove=e=>{if(e.buttons)pick(e)}}
 }
-function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));refreshFromStorage();if(id==='history')renderHistory();if(id==='reports')renderReports();if(id==='categories')renderCategoryManager();if(id==='settings')renderSnapshots();if(id==='categoryDetail')renderCategoryDetail(document.getElementById('detailCategoryTitle').textContent);window.scrollTo(0,0)}
+function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));refreshFromStorage();if(id==='history')renderHistory();if(id==='reports')renderReports();if(id==='categories')renderCategoryManager();if(id==='settings')renderSnapshots();if(id==='dashboard')renderHomeChai();if(id==='categoryDetail')renderCategoryDetail(document.getElementById('detailCategoryTitle').textContent);window.scrollTo(0,0)}
 const THEMES={terracotta:{main:'#c95732',soft:'#fde9df',mid:'#f8d2c1'},burgundy:{main:'#87384b',soft:'#f6e7eb',mid:'#e9cbd3'},sage:{main:'#78977b',soft:'#edf3e9',mid:'#d8e5d3'}};
 function setTheme(name){const legacy={'#315fc1':'terracotta','#e05a47':'terracotta','#754ed0':'burgundy','#078b79':'sage'};if(!THEMES[name])name=legacy[String(name).toLowerCase()]||'terracotta';const t=THEMES[name];document.documentElement.style.setProperty('--theme',t.main);document.documentElement.style.setProperty('--theme-soft',t.soft);document.documentElement.style.setProperty('--theme-mid',t.mid);localStorage.setItem(THEMEKEY,name);const select=document.getElementById('themeSelect');if(select)select.value=name;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#fff9f4')}
 function handleThemeSelect(value){setTheme(value)}
