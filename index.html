@@ -66,6 +66,13 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .top .gear{order:1}.top .top-right{order:2}
 .home-chai{cursor:pointer}.home-chai .hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.home-chai .hc-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.home-chai .hc-tile small{display:block;color:var(--muted);font-size:13px}.home-chai .hc-tile b{display:block;font-size:30px;font-weight:650;line-height:1.1;margin:3px 0 2px;font-variant-numeric:tabular-nums}.home-chai .hc-tile b.zero{color:var(--muted);font-weight:500}.home-chai .hc-tile span{color:var(--muted);font-size:12px}
 .prog{margin:12px 0 2px}.prog-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}.prog-top b{color:var(--ink);font-weight:650}.prog-track{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.prog-track i{display:block;height:100%;border-radius:6px;background:var(--theme)}.hc-last{font-size:13px;color:var(--muted);margin-top:10px}.hc-last b{color:var(--ink)}
+.home-since,.chai-since{background:var(--theme-soft);border:1px solid var(--theme-mid);border-radius:18px;padding:14px 16px}
+.home-since.ok,.chai-since.ok{background:#e9f5ee;border-color:#bfe0cb}
+.since-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
+.since-time{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 10px;color:var(--theme);font-variant-numeric:tabular-nums}
+.ok .since-time{color:#2f7d4f}.since-time.none{color:var(--muted)}
+.since-track{height:10px;border-radius:6px;background:rgba(0,0,0,.09);overflow:hidden;margin-bottom:9px}.since-track i{display:block;height:100%;border-radius:6px;background:var(--theme)}.ok .since-track i{background:#2f7d4f}
+.since-note{font-size:14px;font-weight:600;color:var(--ink)}.ok .since-note{color:#2f7d4f}.since-note.hint{font-weight:400;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -85,7 +92,8 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
  <div class="summary expense-summary">
   <div class="card primary-spend"><small>Monthly Spending</small><div class="amount" id="expenseTotal">₹0</div></div>
   <div class="card today-card"><div class="today-card-head"><small>Today's Expenses</small><span id="todayTransactionCount">0 transactions</span></div><div class="today-total" id="todayExpenseTotal">₹0</div><div class="today-breakdown"><div><span>Tea</span><strong id="todayTeaTotal">₹0</strong></div><div><span>Cigarettes</span><strong id="todayCigaretteTotal">₹0</strong></div><div><span>Other expenses</span><strong id="todayOtherTotal">₹0</strong></div></div></div>
-  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid"><div class="hc-tile"><small>Cigarettes</small><b id="homeCigCount">0</b><span id="homeCigSub">None yet</span></div><div class="hc-tile"><small>Chai</small><b id="homeTeaCount">0</b><span id="homeTeaSub">None yet</span></div></div><div id="homeChaiProg"></div><div class="hc-last" id="homeChaiLast"></div></div>
+  <div class="card home-since" id="homeSince"></div>
+  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid"><div class="hc-tile"><small>Cigarettes</small><b id="homeCigCount">0</b><span id="homeCigSub">None yet</span></div><div class="hc-tile"><small>Chai</small><b id="homeTeaCount">0</b><span id="homeTeaSub">None yet</span></div></div><div id="homeChaiProg"></div></div>
  </div>
 </header>
  <div class="sectionhead"><h2>Quick actions</h2><span class="subtle" id="todayLabel"></span></div>
@@ -234,13 +242,24 @@ function progHTML(n,target){
  const over=n>target,left=target-n,pct=Math.min(100,Math.round(n/target*100));
  return '<div class="prog"><div class="prog-top"><span><b>'+n+'</b> of '+target+' cigarettes</span><span>'+(over?(n-target)+' over':left===0?'target reached':left+' left')+'</span></div><div class="prog-track"><i style="width:'+pct+'%"></i></div></div>';
 }
-function lastCigHTML(){
+function chaiDur(m){
+ if(m<60)return m+'m';
+ const hh=Math.floor(m/60),mm=m%60;
+ if(hh<24)return hh+'h'+(mm?' '+mm+'m':'');
+ const d=Math.floor(hh/24),h2=hh%24;return d+'d'+(h2?' '+h2+'h':'');
+}
+function paintSince(el,base){
+ if(!el)return;
  const s=chaiStats();
- if(!s.lastTs)return 'No cigarette logged yet today.';
- const mins=Math.floor((Date.now()-s.lastTs)/60000);
- let t='Last cigarette: <b>'+chaiAgo(s.lastTs)+'</b>';
- if(s.minGap>0)t+=mins<s.minGap?' · wait '+(s.minGap-mins)+' more min':' · gap reached ✓';
- return t;
+ if(!s.lastTs){el.className=base;el.innerHTML='<div class="since-head"><small>Since last cigarette</small></div><div class="since-time none">—</div><div class="since-note hint">No cigarette logged yet.</div>';return}
+ const mins=Math.max(0,Math.floor((Date.now()-s.lastTs)/60000)),dt=new Date(s.lastTs);
+ const when=(dt.toLocaleDateString('en-CA')===today()?'':dt.toLocaleDateString('en-IN',{weekday:'short'})+', ')+dt.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+ const gap=s.minGap,ok=gap>0&&mins>=gap;
+ let bar='',note;
+ if(gap>0){bar='<div class="since-track"><i style="width:'+Math.min(100,Math.round(mins/gap*100))+'%"></i></div>';note=ok?'Gap reached ✓':'Wait '+(gap-mins)+' more min'}
+ else note='<span class="hint">Set a minimum gap in the Chai tab for a countdown.</span>';
+ el.className=base+(ok?' ok':'');
+ el.innerHTML='<div class="since-head"><small>Since last cigarette</small><span>Last at '+when+'</span></div><div class="since-time">'+(mins<1?'Just now':chaiDur(mins))+'</div>'+bar+'<div class="since-note'+(gap>0?'':' hint')+'">'+note+'</div>';
 }
 function renderHomeChai(){
  if(!document.getElementById('homeChai'))return;
@@ -249,7 +268,7 @@ function renderHomeChai(){
  const put=(n,total,t)=>{const el=document.getElementById('home'+n+'Count');el.textContent=total;el.classList.toggle('zero',total===0);document.getElementById('home'+n+'Sub').textContent=t};
  put('Cig',s.cig,sub(s.paidCig,s.ocCig));put('Tea',s.tea,sub(s.paidTea,s.ocTea));
  document.getElementById('homeChaiProg').innerHTML=s.target>0?progHTML(s.cig,s.target):'';
- document.getElementById('homeChaiLast').innerHTML=lastCigHTML();
+ paintSince(document.getElementById('homeSince'),'card home-since');
 }
 setInterval(()=>{renderHomeChai();if(typeof window.renderChaiModule==='function')window.renderChaiModule()},30000);
 function render(){
@@ -414,7 +433,7 @@ function updateBackupReminder(){
  const el=document.getElementById('backupStatus');
  if(el)el.textContent=last?'Last backup: '+new Date(last).toLocaleDateString('en-IN')+(days>=7?' · Reminder: create a fresh backup.':'')+prot:'Backup reminder: no backup recorded on this device yet. Export a JSON backup and save it to iCloud Drive or Google Drive.'+prot;
  const bn=document.getElementById('backupBanner');
- if(bn){const need=transactions.length>0&&(!last||days>=7);bn.hidden=!need;if(need){document.getElementById('backupBannerTitle').textContent=last?'Time for a fresh backup':'Back up your expenses';document.getElementById('backupBannerText').textContent=last?'Last backup was '+days+' days ago. Save a copy to iCloud Drive or Files.':'Your '+transactions.length+' records live only on this phone. Save a copy to iCloud Drive or Files.';}}
+ if(bn){const need=transactions.length>0&&(!last||days>=7);bn.hidden=!need;if(need){document.getElementById('backupBannerTitle').textContent=last?'Time for a fresh backup':'Back up your expenses';document.getElementById('backupBannerText').textContent=last?'Last backup was '+days+' days ago. Save a copy to iCloud Drive or Files.':'Your '+transactions.length+(transactions.length===1?' record lives':' records live')+' only on this phone. Save a copy to iCloud Drive or Files.';}}
 }
 try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(function(ok){localStorage.setItem('myExpenses.persisted',ok?'1':'0');updateBackupReminder()})}}catch(e){}
 const SNAPDB='myExpensesSnapshots',SNAPSTORE='snaps',SNAPMAX=7,SNAPMANUAL=3;
@@ -484,5 +503,5 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 }
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
 </script>
-<script src="./chai-module.js?v=15"></script>
+<script src="./chai-module.js?v=16"></script>
 </body></html>
