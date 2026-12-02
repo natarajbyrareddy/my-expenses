@@ -65,6 +65,7 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 #appToast.has-undo{display:flex;align-items:center;width:max-content}.toast-undo{all:unset;box-sizing:border-box;margin-left:16px;padding:4px 2px;color:var(--theme-mid);font-weight:700;cursor:pointer;text-decoration:underline}
 .top .gear{order:1}.top .top-right{order:2}
 .home-chai{cursor:pointer}.home-chai .hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.home-chai .hc-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.home-chai .hc-tile small{display:block;color:var(--muted);font-size:13px}.home-chai .hc-tile b{display:block;font-size:30px;font-weight:650;line-height:1.1;margin:3px 0 2px;font-variant-numeric:tabular-nums}.home-chai .hc-tile b.zero{color:var(--muted);font-weight:500}.home-chai .hc-tile span{color:var(--muted);font-size:12px}
+.prog{margin:12px 0 2px}.prog-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}.prog-top b{color:var(--ink);font-weight:650}.prog-track{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.prog-track i{display:block;height:100%;border-radius:6px;background:var(--theme)}.hc-last{font-size:13px;color:var(--muted);margin-top:10px}.hc-last b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -84,7 +85,7 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
  <div class="summary expense-summary">
   <div class="card primary-spend"><small>Monthly Spending</small><div class="amount" id="expenseTotal">₹0</div></div>
   <div class="card today-card"><div class="today-card-head"><small>Today's Expenses</small><span id="todayTransactionCount">0 transactions</span></div><div class="today-total" id="todayExpenseTotal">₹0</div><div class="today-breakdown"><div><span>Tea</span><strong id="todayTeaTotal">₹0</strong></div><div><span>Cigarettes</span><strong id="todayCigaretteTotal">₹0</strong></div><div><span>Other expenses</span><strong id="todayOtherTotal">₹0</strong></div></div></div>
-  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid"><div class="hc-tile"><small>Cigarettes</small><b id="homeCigCount">0</b><span id="homeCigSub">None yet</span></div><div class="hc-tile"><small>Chai</small><b id="homeTeaCount">0</b><span id="homeTeaSub">None yet</span></div></div></div>
+  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid"><div class="hc-tile"><small>Cigarettes</small><b id="homeCigCount">0</b><span id="homeCigSub">None yet</span></div><div class="hc-tile"><small>Chai</small><b id="homeTeaCount">0</b><span id="homeTeaSub">None yet</span></div></div><div id="homeChaiProg"></div><div class="hc-last" id="homeChaiLast"></div></div>
  </div>
 </header>
  <div class="sectionhead"><h2>Quick actions</h2><span class="subtle" id="todayLabel"></span></div>
@@ -212,16 +213,45 @@ window.refreshExpenseApp=function(){transactions=load();render();if(window.rende
 function monthItems(m){return transactions.filter(t=>t.date&&t.date.slice(0,7)===m)}
 function sum(arr,type){return arr.filter(t=>t.type===type).reduce((s,t)=>s+Number(t.amount),0)}
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function chaiAgo(ts){
+ const m=Math.max(0,Math.floor((Date.now()-ts)/60000));
+ if(m<1)return 'just now';if(m<60)return m+'m ago';
+ const hh=Math.floor(m/60),mm=m%60;if(hh<24)return hh+'h'+(mm?' '+mm+'m':'')+' ago';
+ const d=Math.floor(hh/24),h2=hh%24;return d+'d'+(h2?' '+h2+'h':'')+' ago';
+}
+function chaiStats(){
+ const d=today();let oc=[],st={};
+ try{oc=JSON.parse(localStorage.getItem('myExpenses.chai.oc.v1')||'[]')}catch(e){}
+ try{st=JSON.parse(localStorage.getItem('myExpenses.chai.settings.v1')||'{}')||{}}catch(e){}
+ const mine=transactions.filter(t=>t.type==='expense'&&t.chaiMeta&&t.chaiMeta.owner==='my');
+ const tm=mine.filter(t=>t.date===d);
+ const paidCig=tm.filter(t=>t.chaiMeta.kind==='cigarette').length,paidTea=tm.length-paidCig;
+ const ot=oc.filter(o=>o.date===d),ocCig=ot.filter(o=>o.kind==='cigarette').length,ocTea=ot.length-ocCig;
+ const stamps=[...mine.filter(t=>t.chaiMeta.kind==='cigarette'&&!t.chaiMeta.backfilled).map(t=>Number(t.created)||0),...oc.filter(o=>o.kind==='cigarette'&&!o.backfilled).map(o=>Number(o.created)||0)].filter(Boolean);
+ return {paidCig,paidTea,ocCig,ocTea,cig:paidCig+ocCig,tea:paidTea+ocTea,lastTs:stamps.length?Math.max(...stamps):0,target:Number(st.target)||0,minGap:Number(st.minGap)||0};
+}
+function progHTML(n,target){
+ const over=n>target,left=target-n,pct=Math.min(100,Math.round(n/target*100));
+ return '<div class="prog"><div class="prog-top"><span><b>'+n+'</b> of '+target+' cigarettes</span><span>'+(over?(n-target)+' over':left===0?'target reached':left+' left')+'</span></div><div class="prog-track"><i style="width:'+pct+'%"></i></div></div>';
+}
+function lastCigHTML(){
+ const s=chaiStats();
+ if(!s.lastTs)return 'No cigarette logged yet today.';
+ const mins=Math.floor((Date.now()-s.lastTs)/60000);
+ let t='Last cigarette: <b>'+chaiAgo(s.lastTs)+'</b>';
+ if(s.minGap>0)t+=mins<s.minGap?' · wait '+(s.minGap-mins)+' more min':' · gap reached ✓';
+ return t;
+}
 function renderHomeChai(){
  if(!document.getElementById('homeChai'))return;
- const d=today();let oc=[];try{oc=JSON.parse(localStorage.getItem('myExpenses.chai.oc.v1')||'[]')}catch(e){}
- const mine=transactions.filter(t=>t.type==='expense'&&t.date===d&&t.chaiMeta&&t.chaiMeta.owner==='my');
- const paidCig=mine.filter(t=>t.chaiMeta.kind==='cigarette').length,paidTea=mine.length-paidCig;
- const ocCig=oc.filter(o=>o.date===d&&o.kind==='cigarette').length,ocTea=oc.filter(o=>o.date===d&&o.kind!=='cigarette').length;
+ const s=chaiStats();
  const sub=(p,f)=>p+f===0?'None yet':p+' bought'+(f?' · '+f+' OC':'');
- const put=(n,total,s)=>{const b=document.getElementById('home'+n+'Count');b.textContent=total;b.classList.toggle('zero',total===0);document.getElementById('home'+n+'Sub').textContent=s};
- put('Cig',paidCig+ocCig,sub(paidCig,ocCig));put('Tea',paidTea+ocTea,sub(paidTea,ocTea));
+ const put=(n,total,t)=>{const el=document.getElementById('home'+n+'Count');el.textContent=total;el.classList.toggle('zero',total===0);document.getElementById('home'+n+'Sub').textContent=t};
+ put('Cig',s.cig,sub(s.paidCig,s.ocCig));put('Tea',s.tea,sub(s.paidTea,s.ocTea));
+ document.getElementById('homeChaiProg').innerHTML=s.target>0?progHTML(s.cig,s.target):'';
+ document.getElementById('homeChaiLast').innerHTML=lastCigHTML();
 }
+setInterval(()=>{renderHomeChai();if(typeof window.renderChaiModule==='function')window.renderChaiModule()},30000);
 function render(){
  renderHomeChai();
  const m=monthNow(), items=monthItems(m).filter(t=>t.type==='expense'), expenses=transactions.filter(t=>t.type==='expense');
@@ -454,5 +484,5 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 }
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
 </script>
-<script src="./chai-module.js?v=14"></script>
+<script src="./chai-module.js?v=15"></script>
 </body></html>
