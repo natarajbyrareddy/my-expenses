@@ -66,13 +66,20 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .top .gear{order:1}.top .top-right{order:2}
 .home-chai{cursor:pointer}.home-chai .hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.home-chai .hc-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.home-chai .hc-tile small{display:block;color:var(--muted);font-size:13px}.home-chai .hc-tile b{display:block;font-size:30px;font-weight:650;line-height:1.1;margin:3px 0 2px;font-variant-numeric:tabular-nums}.home-chai .hc-tile b.zero{color:var(--muted);font-weight:500}.home-chai .hc-tile span{color:var(--muted);font-size:12px}
 .prog{margin:12px 0 2px}.prog-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}.prog-top b{color:var(--ink);font-weight:650}.prog-track{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.prog-track i{display:block;height:100%;border-radius:6px;background:var(--theme)}.hc-last{font-size:13px;color:var(--muted);margin-top:10px}.hc-last b{color:var(--ink)}
-.home-since,.chai-since{background:var(--theme-soft);border:1px solid var(--theme-mid);border-radius:18px;padding:14px 16px}
-.home-since.ok,.chai-since.ok{background:#e9f5ee;border-color:#bfe0cb}
-.since-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
-.since-time{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 10px;color:var(--theme);font-variant-numeric:tabular-nums}
-.ok .since-time{color:#2f7d4f}.since-time.none{color:var(--muted)}
-.since-track{height:10px;border-radius:6px;background:rgba(0,0,0,.09);overflow:hidden;margin-bottom:9px}.since-track i{display:block;height:100%;border-radius:6px;background:var(--theme)}.ok .since-track i{background:#2f7d4f}
-.since-note{font-size:14px;font-weight:600;color:var(--ink)}.ok .since-note{color:#2f7d4f}.since-note.hint{font-weight:400;font-size:13px;color:var(--muted)}
+.home-since,.chai-since{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.since-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.since-time{font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}.since-time.none{color:var(--muted)}
+.since-pill{background:var(--theme-soft);color:var(--theme);font-size:13px;font-weight:650;padding:5px 11px;border-radius:999px;white-space:nowrap}
+.ok .since-pill{background:#e3f3e9;color:#2f7d4f}
+.since-cap{font-size:13px;color:var(--muted);margin:2px 0 0}
+.since-line{position:relative;height:16px;margin:16px 7px 0}
+.since-line .base{position:absolute;left:0;right:0;top:7px;height:3px;border-radius:2px;background:var(--line)}
+.since-line .fill{position:absolute;left:0;top:7px;height:3px;border-radius:2px;background:var(--theme)}
+.since-line .dot{position:absolute;top:2px;width:12px;height:12px;border-radius:50%;box-sizing:border-box;background:#fff;border:2px solid var(--theme)}
+.since-line .dot.solid{background:var(--theme)}
+.ok .since-line .fill{background:#2f7d4f}.ok .since-line .dot{border-color:#2f7d4f}.ok .since-line .dot.solid{background:#2f7d4f}
+.since-labels{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}
+.since-hint{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -251,15 +258,18 @@ function chaiDur(m){
 function paintSince(el,base){
  if(!el)return;
  const s=chaiStats();
- if(!s.lastTs){el.className=base;el.innerHTML='<div class="since-head"><small>Since last cigarette</small></div><div class="since-time none">—</div><div class="since-note hint">No cigarette logged yet.</div>';return}
- const mins=Math.max(0,Math.floor((Date.now()-s.lastTs)/60000)),dt=new Date(s.lastTs);
- const when=(dt.toLocaleDateString('en-CA')===today()?'':dt.toLocaleDateString('en-IN',{weekday:'short'})+', ')+dt.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
- const gap=s.minGap,ok=gap>0&&mins>=gap;
- let bar='',note;
- if(gap>0){bar='<div class="since-track"><i style="width:'+Math.min(100,Math.round(mins/gap*100))+'%"></i></div>';note=ok?'Gap reached ✓':'Wait '+(gap-mins)+' more min'}
- else note='<span class="hint">Set a minimum gap in the Chai tab for a countdown.</span>';
+ if(!s.lastTs){el.className=base;el.innerHTML='<div class="since-top"><span class="since-time none">—</span></div><div class="since-cap">No cigarette logged yet</div>';return}
+ const now=Date.now(),mins=Math.max(0,Math.floor((now-s.lastTs)/60000)),gap=s.minGap,ok=gap>0&&mins>=gap;
+ const fmt=ts=>new Date(ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+ const dt=new Date(s.lastTs),dayPre=dt.toLocaleDateString('en-CA')===today()?'':dt.toLocaleDateString('en-IN',{weekday:'short'})+' ';
+ let pill='',line='';
+ if(gap>0){
+  const pct=Math.min(100,Math.round(mins/gap*100)),okAt=s.lastTs+gap*60000;
+  pill='<span class="since-pill">'+(ok?'Gap reached ✓':'Wait '+(gap-mins)+' more min')+'</span>';
+  line='<div class="since-line"><div class="base"></div><div class="fill" style="width:'+pct+'%"></div><div class="dot solid" style="left:-6px"></div>'+(ok?'':'<div class="dot" style="left:'+pct+'%;margin-left:-6px"></div>')+'<div class="dot'+(ok?' solid':'')+'" style="right:-6px"></div></div><div class="since-labels"><span>Last '+dayPre+fmt(s.lastTs)+'</span>'+(ok?'':'<span>Now '+fmt(now)+'</span>')+'<span>'+(ok?'Okay since ':'Okay ')+fmt(okAt)+'</span></div>';
+ }else line='<div class="since-hint">Set a minimum gap in the Chai tab to see when you’re okay again. Last at '+dayPre+fmt(s.lastTs)+'.</div>';
  el.className=base+(ok?' ok':'');
- el.innerHTML='<div class="since-head"><small>Since last cigarette</small><span>Last at '+when+'</span></div><div class="since-time">'+(mins<1?'Just now':chaiDur(mins))+'</div>'+bar+'<div class="since-note'+(gap>0?'':' hint')+'">'+note+'</div>';
+ el.innerHTML='<div class="since-top"><span class="since-time">'+(mins<1?'Just now':chaiDur(mins))+'</span>'+pill+'</div><div class="since-cap">since your last cigarette</div>'+line;
 }
 function renderHomeChai(){
  if(!document.getElementById('homeChai'))return;
