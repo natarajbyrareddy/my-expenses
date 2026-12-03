@@ -110,6 +110,7 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .since-labels,.dstat{font-size:13px}
 .txmeta{font-size:13px}
 .daxis{font-size:12px}
+#a2hsCard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:14px;margin:12px 0}#a2hsCard[hidden]{display:none}#a2hsCard>b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}#a2hsCard p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}#a2hsCard details{margin-top:8px;font-size:13px;color:var(--ink)}#a2hsCard summary{cursor:pointer;color:var(--theme);font-weight:600}#a2hsCard ol{margin:8px 0 0;padding-left:20px;line-height:1.5}.a2hs-actions{display:flex;gap:10px;margin-top:12px}.a2hs-actions button{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -125,7 +126,8 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 <section class="view active" id="dashboard">
 <header>
  <div class="top"><div class="brand">My Expenses</div><button type="button" class="gear" aria-label="Settings" onclick="showView('settings')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div class="top-right"><div class="month" id="monthLabel" aria-live="polite">November 2026</div><label class="theme-select-wrap" aria-label="Change app theme"><span class="sr-only">Change theme</span><select id="themeSelect" aria-label="Change theme" onchange="handleThemeSelect(this.value)"><option value="terracotta">Terracotta</option><option value="burgundy">Burgundy</option><option value="sage">Sage</option></select></label></div></div>
-  <div id="backupBanner" hidden><div><b id="backupBannerTitle"></b><span id="backupBannerText"></span></div><button class="primary" type="button" onclick="shareBackup()">Back up now</button></div>
+  <div id="a2hsCard" hidden><b id="a2hsTitle"></b><p id="a2hsText"></p><details id="a2hsSteps"><summary>How to install (3 steps)</summary><ol><li>Tap <b style="display:inline">Back up now</b> and save the file to Files or iCloud Drive. The installed app starts empty, so you will restore from this file.</li><li>In Safari, tap the Share button, then <b style="display:inline">Add to Home Screen</b>.</li><li>Open My Expenses from your Home Screen, tap the gear, choose <b style="display:inline">Restore backup</b> and pick your file.</li></ol></details><div class="a2hs-actions"><button type="button" class="primary" id="a2hsMain"></button><button type="button" class="secondary" id="a2hsLater">Not now</button></div></div>
+ <div id="backupBanner" hidden><div><b id="backupBannerTitle"></b><span id="backupBannerText"></span></div><button class="primary" type="button" onclick="shareBackup()">Back up now</button></div>
  <div class="summary expense-summary">
   <div class="card primary-spend"><small>Monthly Spending</small><div class="amount" id="expenseTotal">₹0</div></div>
   <div class="card today-card"><div class="today-card-head"><small>Today's Expenses</small><span id="todayTransactionCount">0 transactions</span></div><div class="today-total" id="todayExpenseTotal">₹0</div><div class="today-breakdown"><div><span>Tea</span><strong id="todayTeaTotal">₹0</strong></div><div><span>Cigarettes</span><strong id="todayCigaretteTotal">₹0</strong></div><div><span>Other expenses</span><strong id="todayOtherTotal">₹0</strong></div></div></div>
@@ -301,6 +303,24 @@ function paintSince(el,base){
  el.className=base+(ok?' ok':'');
  el.innerHTML='<div class="since-top"><span class="since-time">'+(mins<1?'Just now':chaiDur(mins))+'</span>'+pill+'</div><div class="since-cap">since your last cigarette</div>'+line;
 }
+let a2hsEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();a2hsEvt=e;paintA2HS()});
+window.addEventListener('appinstalled',()=>{a2hsEvt=null;paintA2HS()});
+function isStandalone(){return window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
+function isIOS(){const u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)||(u.includes('Macintosh')&&navigator.maxTouchPoints>1)}
+function paintA2HS(){
+ const c=document.getElementById('a2hsCard');if(!c)return;
+ const until=Number(localStorage.getItem('myExpenses.a2hs.until')||0),show=!isStandalone()&&Date.now()>until&&(isIOS()||!!a2hsEvt);
+ c.hidden=!show;if(!show)return;
+ const ios=!a2hsEvt;
+ document.getElementById('a2hsTitle').textContent=ios?'Add this app to your Home Screen':'Install My Expenses';
+ document.getElementById('a2hsText').textContent=ios?'iPhone can erase a website’s saved data after about 7 days of not using it. An app on your Home Screen is protected, and opens like a normal app.':'Opens like a normal app and keeps your data safe.';
+ document.getElementById('a2hsSteps').style.display=ios?'':'none';
+ const main=document.getElementById('a2hsMain');main.textContent=ios?'Back up now':'Install app';
+ main.onclick=ios?()=>shareBackup():async()=>{try{a2hsEvt.prompt();await a2hsEvt.userChoice}catch(e){}a2hsEvt=null;paintA2HS()};
+ document.getElementById('a2hsLater').onclick=()=>{localStorage.setItem('myExpenses.a2hs.until',String(Date.now()+14*86400000));paintA2HS()};
+}
+paintA2HS();
 function renderHomeChai(){
  if(!document.getElementById('homeChai'))return;
  const s=chaiStats();
@@ -543,5 +563,5 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 }
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
 </script>
-<script src="./chai-module.js?v=20"></script>
+<script src="./chai-module.js?v=21"></script>
 </body></html>
