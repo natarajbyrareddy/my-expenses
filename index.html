@@ -111,6 +111,17 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .txmeta{font-size:13px}
 .daxis{font-size:12px}
 #a2hsCard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:14px;margin:12px 0}#a2hsCard[hidden]{display:none}#a2hsCard>b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}#a2hsCard p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}#a2hsCard details{margin-top:8px;font-size:13px;color:var(--ink)}#a2hsCard summary{cursor:pointer;color:var(--theme);font-weight:600}#a2hsCard ol{margin:8px 0 0;padding-left:20px;line-height:1.5}.a2hs-actions{display:flex;gap:10px;margin-top:12px}.a2hs-actions button{flex:1;margin:0}
+.catlist{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.catrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px;color:var(--ink)}
+.catrow:last-child{border-bottom:0}.catrow:focus-visible{outline:2px solid var(--theme);outline-offset:-2px}
+.catrow .cn{flex:1;min-width:0;font-weight:500}.catrow .cc{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}.catrow .cx{color:var(--muted);font-size:20px;line-height:1}
+.catedit{padding:14px 16px;border-bottom:1px solid var(--line);background:#fffaf7}.catedit input{width:100%}
+.catedit-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.catedit-actions button{padding:9px 16px}
+.catedit small{display:block;margin-top:8px;color:var(--muted);font-size:13px;line-height:1.4}
+.linkdanger{all:unset;margin-left:auto;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;padding:8px 2px}
+.cat-note{color:var(--muted);font-size:13px;margin:10px 4px 0}
+#showCategoryInput{width:auto;margin:0;padding:8px 14px}#showCategoryInput[hidden]{display:none}
+#categoryAddForm{margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 </style>
 </head>
 <body>
@@ -199,14 +210,10 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
  <div class="formcard"><div class="note" style="margin:0 0 8px">Once a day, when you open the app, it keeps a copy of your data on this phone (the last 7 versions). Use one to undo a big mistake. Snapshots live in this browser only, so they don’t replace a backup file.</div><div id="snapshotList"></div><button class="secondary" type="button" onclick="manualSnapshot()" style="margin-top:10px;width:100%">Take snapshot now</button></div>
 </section>
 <section class="view" id="categories">
- <div class="sectionhead"><h2>Categories & Appearance</h2><span class="subtle">Personalise your app</span></div>
- <div class="sectionhead"><h2>Manage categories</h2></div>
- <div class="formcard">
-  <button class="primary cat-add-trigger" type="button" id="showCategoryInput" onclick="revealCategoryInput()">＋ Add category</button><div class="category-add" id="categoryAddForm" hidden><div class="field" style="flex:1"><label for="newCategory">Category name</label><input id="newCategory" maxlength="30" placeholder="Enter category name"></div><button class="primary" type="button" style="align-self:end" onclick="addCategory()">Save</button><button class="secondary" type="button" style="align-self:end" onclick="hideCategoryInput()">Cancel</button></div>
-  <div id="categoryList"></div>
-  <div class="note">Create and manage your expense categories. Renaming a category updates all its past transactions, and renaming it to an existing name merges them. Deleting a category keeps old transactions under its name.</div>
- </div>
-
+ <div class="sectionhead"><h2>Categories</h2><button class="secondary cat-add-trigger" type="button" id="showCategoryInput" onclick="revealCategoryInput()">＋ Add</button></div>
+ <div class="category-add" id="categoryAddForm" hidden><div class="field" style="flex:1"><label for="newCategory">Category name</label><input id="newCategory" maxlength="30" placeholder="Enter category name"></div><button class="primary" type="button" style="align-self:end" onclick="addCategory()">Save</button><button class="secondary" type="button" style="align-self:end" onclick="hideCategoryInput()">Cancel</button></div>
+ <div id="categoryList" class="catlist"></div>
+ <p class="cat-note">Tap a category to rename or delete it.</p>
 </section>
 </main>
 <nav><button class="active" data-view="dashboard" onclick="showView('dashboard')">Home</button><button data-view="categories" onclick="showView('categories')">Categories</button><button data-view="reports" onclick="showView('reports')">Reports</button></nav>
@@ -441,9 +448,9 @@ let editingCatName=null;
 function renderCategoryManager(){
  expCats.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
  document.getElementById('categoryList').innerHTML=expCats.map((c,i)=>{
-  if(c===editingCatName)return `<div class="transaction"><input id="catEditInput" maxlength="30" value="${escapeHTML(c)}" aria-label="Category name" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter')saveCatEdit();if(event.key==='Escape')cancelCatEdit()"><div class="txactions"><button type="button" class="primary" onclick="saveCatEdit()">Save</button><button type="button" class="secondary" onclick="cancelCatEdit()">Cancel</button></div></div>`;
+  if(c===editingCatName)return `<div class="catedit"><input id="catEditInput" maxlength="30" value="${escapeHTML(c)}" aria-label="Category name" onkeydown="if(event.key==='Enter')saveCatEdit();if(event.key==='Escape')cancelCatEdit()"><div class="catedit-actions"><button type="button" class="primary" onclick="saveCatEdit()">Save</button><button type="button" class="secondary" onclick="cancelCatEdit()">Cancel</button><button type="button" class="linkdanger" onclick="removeCategory(${i})" aria-label="Delete ${escapeHTML(c)} category">Delete</button></div><small>Renaming updates past transactions. Use an existing name to merge them.</small></div>`;
   const n=transactions.filter(t=>t.type==='expense'&&t.category===c).length;
-  return `<div class="transaction"><div class="txinfo"><div class="txname">${escapeHTML(c)}</div><div class="txmeta">${n} transaction${n===1?'':'s'}</div></div><div class="txactions"><button type="button" class="editbtn" onclick="startCatEdit(${i})" aria-label="Edit ${escapeHTML(c)} category">Edit</button><button type="button" class="danger" onclick="removeCategory(${i})" aria-label="Delete ${escapeHTML(c)} category">Delete</button></div></div>`}).join('')||'<div class="empty">No categories. Add one above.</div>'}
+  return `<button type="button" class="catrow" onclick="startCatEdit(${i})" aria-label="Edit ${escapeHTML(c)} category"><span class="cn">${escapeHTML(c)}</span><span class="cc">${n||''}</span><span class="cx" aria-hidden="true">›</span></button>`}).join('')||'<div class="empty">No categories yet. Tap Add to create one.</div>'}
 function startCatEdit(i){editingCatName=expCats[i]??null;renderCategoryManager();const el=document.getElementById('catEditInput');if(el){el.focus();el.select()}}
 function cancelCatEdit(){editingCatName=null;renderCategoryManager()}
 function saveCatEdit(){
