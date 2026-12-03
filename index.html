@@ -80,6 +80,36 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .ok .since-line .fill{background:#2f7d4f}.ok .since-line .dot{border-color:#2f7d4f}.ok .since-line .dot.solid{background:#2f7d4f}
 .since-labels{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}
 .since-hint{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.4}
+/* ---- polish pass: one hero per screen, clearer buttons, fewer boxes ---- */
+:root{--muted:#6b5f58}
+.card{border-radius:18px;box-shadow:0 2px 10px #4a25100a}
+.secondary,.editbtn{background:#fff;color:var(--theme);border:1.5px solid var(--theme)}
+.txactions button.editbtn{border-width:1px}
+.danger{background:#fff;color:var(--red);border:1px solid #e6bdb7}
+.today-breakdown{gap:0;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.today-breakdown>div{background:none;border:0;border-radius:0;padding:0 12px}
+.today-breakdown>div:first-child{padding-left:0}
+.today-breakdown>div+div{border-left:1px solid var(--line)}
+.today-breakdown span{font-size:12px}
+.home-chai .hc-grid{gap:0;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.home-chai .hc-tile{background:none;border:0;border-radius:0;padding:0 14px}
+.home-chai .hc-tile:first-child{padding-left:0}
+.home-chai .hc-tile+.hc-tile{border-left:1px solid var(--line)}
+.home-chai .hc-tile small{font-size:14px}
+.home-chai .hc-tile span{font-size:13px}
+#backupBanner{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:12px 14px;box-shadow:none}
+#backupBanner b{font-size:15px;color:var(--ink)}
+#backupBanner>div{font-size:13px;color:var(--muted)}
+#backupBanner button{padding:10px 14px;box-shadow:none}
+.prog.over .prog-track i{background:#c77d0a}
+.prog.over .prog-top span:last-child{color:#a66300;font-weight:600}
+.since-pill{background:#fdf1d6;color:#8a5a00}
+.since-line .fill{background:#d9961a}
+.since-line .dot{border-color:#d9961a}
+.since-line .dot.solid{background:#d9961a}
+.since-labels,.dstat{font-size:13px}
+.txmeta{font-size:13px}
+.daxis{font-size:12px}
 </style>
 </head>
 <body>
@@ -247,7 +277,7 @@ function chaiStats(){
 }
 function progHTML(n,target){
  const over=n>target,left=target-n,pct=Math.min(100,Math.round(n/target*100));
- return '<div class="prog"><div class="prog-top"><span><b>'+n+'</b> of '+target+' cigarettes</span><span>'+(over?(n-target)+' over':left===0?'target reached':left+' left')+'</span></div><div class="prog-track"><i style="width:'+pct+'%"></i></div></div>';
+ return '<div class="prog'+(over?' over':'')+'"><div class="prog-top"><span><b>'+n+'</b> of '+target+' cigarettes</span><span>'+(over?(n-target)+' over':left===0?'target reached':left+' left')+'</span></div><div class="prog-track"><i style="width:'+pct+'%"></i></div></div>';
 }
 function chaiDur(m){
  if(m<60)return m+'m';
@@ -513,5 +543,5 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 }
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
 </script>
-<script src="./chai-module.js?v=19"></script>
+<script src="./chai-module.js?v=20"></script>
 </body></html>
