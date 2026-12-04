@@ -116,12 +116,12 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .catrow:last-child{border-bottom:0}.catrow:focus-visible{outline:2px solid var(--theme);outline-offset:-2px}
 .catrow .cn{flex:1;min-width:0;font-weight:500}.catrow .cc{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}.catrow .cx{color:var(--muted);font-size:20px;line-height:1}
 .catedit{padding:14px 16px;border-bottom:1px solid var(--line);background:#fffaf7}.catedit input{width:100%}
-.catedit-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.catedit-actions button{padding:9px 16px}
+.category-add .field,#categoryAddForm .field{min-width:0}.catedit-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.catedit-actions button{padding:9px 16px}
 .catedit small{display:block;margin-top:8px;color:var(--muted);font-size:13px;line-height:1.4}
 .linkdanger{all:unset;margin-left:auto;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;padding:8px 2px}
 .cat-note{color:var(--muted);font-size:13px;margin:10px 4px 0}
 #showCategoryInput{width:auto;margin:0;padding:8px 14px}#showCategoryInput[hidden]{display:none}
-#categoryAddForm{margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+#categoryAddForm{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 </style>
 </head>
 <body>
@@ -249,7 +249,7 @@ function monthTitle(m){if(!m)return 'All months';const [y,mo]=m.split('-').map(N
 function shiftMonth(which,delta){const id=which==='history'?'monthFilter':'reportMonth',el=document.getElementById(id),base=el.value||monthNow(),[y,mo]=base.split('-').map(Number),d=new Date(y,mo-1+delta,1),next=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');el.value=next;if(which==='history')renderHistory();else renderReports()}
 function syncHistoryMonth(){renderHistory()}
 function clearHistoryMonth(){document.getElementById('monthFilter').value='';renderHistory()}
-function revealCategoryInput(){document.getElementById('categoryAddForm').hidden=false;document.getElementById('showCategoryInput').hidden=true;document.getElementById('newCategory').focus()}
+function revealCategoryInput(){if(editingCatName!==null){editingCatName=null;renderCategoryManager()}document.getElementById('categoryAddForm').hidden=false;document.getElementById('showCategoryInput').hidden=true;document.getElementById('newCategory').focus()}
 function hideCategoryInput(){document.getElementById('categoryAddForm').hidden=true;document.getElementById('showCategoryInput').hidden=false;document.getElementById('newCategory').value=''}
 function timestampText(t){if(!t.created)return 'Time not recorded';return new Date(Number(t.created)).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true})}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
@@ -451,7 +451,7 @@ function renderCategoryManager(){
   if(c===editingCatName)return `<div class="catedit"><input id="catEditInput" maxlength="30" value="${escapeHTML(c)}" aria-label="Category name" onkeydown="if(event.key==='Enter')saveCatEdit();if(event.key==='Escape')cancelCatEdit()"><div class="catedit-actions"><button type="button" class="primary" onclick="saveCatEdit()">Save</button><button type="button" class="secondary" onclick="cancelCatEdit()">Cancel</button><button type="button" class="linkdanger" onclick="removeCategory(${i})" aria-label="Delete ${escapeHTML(c)} category">Delete</button></div><small>Renaming updates past transactions. Use an existing name to merge them.</small></div>`;
   const n=transactions.filter(t=>t.type==='expense'&&t.category===c).length;
   return `<button type="button" class="catrow" onclick="startCatEdit(${i})" aria-label="Edit ${escapeHTML(c)} category"><span class="cn">${escapeHTML(c)}</span><span class="cc">${n||''}</span><span class="cx" aria-hidden="true">›</span></button>`}).join('')||'<div class="empty">No categories yet. Tap Add to create one.</div>'}
-function startCatEdit(i){editingCatName=expCats[i]??null;renderCategoryManager();const el=document.getElementById('catEditInput');if(el){el.focus();el.select()}}
+function startCatEdit(i){hideCategoryInput();editingCatName=expCats[i]??null;renderCategoryManager();const el=document.getElementById('catEditInput');if(el){el.focus();el.select()}}
 function cancelCatEdit(){editingCatName=null;renderCategoryManager()}
 function saveCatEdit(){
  const old=editingCatName;if(old===null||!expCats.includes(old))return cancelCatEdit();
