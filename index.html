@@ -116,12 +116,12 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .catrow:last-child{border-bottom:0}.catrow:focus-visible{outline:2px solid var(--theme);outline-offset:-2px}
 .catrow .cn{flex:1;min-width:0;font-weight:500}.catrow .cc{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}.catrow .cx{color:var(--muted);font-size:20px;line-height:1}
 .catedit{padding:14px 16px;border-bottom:1px solid var(--line);background:#fffaf7}.catedit input{width:100%}
-.category-add .field,#categoryAddForm .field{min-width:0}.catedit-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.catedit-actions button{padding:9px 16px}
+.category-add .field,#categoryAddForm .field{min-width:0}.catedit-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.catedit-actions button{padding:9px 16px;border:1.5px solid var(--theme);box-sizing:border-box}.catedit-actions .linkdanger{border:0}
 .catedit small{display:block;margin-top:8px;color:var(--muted);font-size:13px;line-height:1.4}
 .linkdanger{all:unset;margin-left:auto;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;padding:8px 2px}
 .cat-note{color:var(--muted);font-size:13px;margin:10px 4px 0}
 #showCategoryInput{width:auto;margin:0;padding:8px 14px}#showCategoryInput[hidden]{display:none}
-#categoryAddForm{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+#categoryAddForm{background:#fffaf7;border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:0 0 12px}#categoryAddForm[hidden]{display:none}#categoryAddForm input{width:100%}
 body.txloading main,body.txloading nav{visibility:hidden}
 #dataError{position:fixed;inset:0;z-index:60;background:#fff9f4f5;display:flex;align-items:center;justify-content:center;padding:28px}#dataError[hidden]{display:none}#dataError>div{max-width:340px;text-align:center}#dataError b{display:block;font-size:18px;margin-bottom:8px}#dataError p{color:var(--muted);line-height:1.5;margin:0 0 16px}
 #welcomeCard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:14px;margin:12px 0}#welcomeCard[hidden]{display:none}#welcomeCard>b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}#welcomeCard p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
@@ -216,7 +216,7 @@ body.txloading main,body.txloading nav{visibility:hidden}
 </section>
 <section class="view" id="categories">
  <div class="sectionhead"><h2>Categories</h2><button class="secondary cat-add-trigger" type="button" id="showCategoryInput" onclick="revealCategoryInput()">＋ Add</button></div>
- <div class="category-add" id="categoryAddForm" hidden><div class="field" style="flex:1"><label for="newCategory">Category name</label><input id="newCategory" maxlength="30" placeholder="Enter category name"></div><button class="primary" type="button" style="align-self:end" onclick="addCategory()">Save</button><button class="secondary" type="button" style="align-self:end" onclick="hideCategoryInput()">Cancel</button></div>
+ <div id="categoryAddForm" hidden><input id="newCategory" maxlength="30" placeholder="New category name" aria-label="New category name" onkeydown="if(event.key==='Enter')addCategory();if(event.key==='Escape')hideCategoryInput()"><div class="catedit-actions"><button type="button" class="primary" onclick="addCategory()">Save</button><button type="button" class="secondary" onclick="hideCategoryInput()">Cancel</button></div></div>
  <div id="categoryList" class="catlist"></div>
  <p class="cat-note">Tap a category to rename or delete it.</p>
 </section>
