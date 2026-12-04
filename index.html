@@ -122,6 +122,9 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .cat-note{color:var(--muted);font-size:13px;margin:10px 4px 0}
 #showCategoryInput{width:auto;margin:0;padding:8px 14px}#showCategoryInput[hidden]{display:none}
 #categoryAddForm{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+body.txloading main,body.txloading nav{visibility:hidden}
+#dataError{position:fixed;inset:0;z-index:60;background:#fff9f4f5;display:flex;align-items:center;justify-content:center;padding:28px}#dataError[hidden]{display:none}#dataError>div{max-width:340px;text-align:center}#dataError b{display:block;font-size:18px;margin-bottom:8px}#dataError p{color:var(--muted);line-height:1.5;margin:0 0 16px}
+#welcomeCard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:14px;margin:12px 0}#welcomeCard[hidden]{display:none}#welcomeCard>b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}#welcomeCard p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
 </style>
 </head>
 <body>
@@ -133,11 +136,13 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 </div>
 
 
+<div id="dataError" hidden><div><b>We couldn’t open your saved data</b><p>Nothing has been changed or deleted. Close the app completely and open it again. If this keeps happening, restore your backup file from Settings.</p><button class="primary" type="button" onclick="location.reload()">Try again</button></div></div>
 <main>
 <section class="view active" id="dashboard">
 <header>
  <div class="top"><div class="brand">My Expenses</div><button type="button" class="gear" aria-label="Settings" onclick="showView('settings')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div class="top-right"><div class="month" id="monthLabel" aria-live="polite">November 2026</div><label class="theme-select-wrap" aria-label="Change app theme"><span class="sr-only">Change theme</span><select id="themeSelect" aria-label="Change theme" onchange="handleThemeSelect(this.value)"><option value="terracotta">Terracotta</option><option value="burgundy">Burgundy</option><option value="sage">Sage</option></select></label></div></div>
   <div id="a2hsCard" hidden><b id="a2hsTitle"></b><p id="a2hsText"></p><details id="a2hsSteps"><summary>How to install (3 steps)</summary><ol><li>Tap <b style="display:inline">Back up now</b> and save the file to Files or iCloud Drive. The installed app starts empty, so you will restore from this file.</li><li>In Safari, tap the Share button, then <b style="display:inline">Add to Home Screen</b>.</li><li>Open My Expenses from your Home Screen, tap the gear, choose <b style="display:inline">Restore backup</b> and pick your file.</li></ol></details><div class="a2hs-actions"><button type="button" class="primary" id="a2hsMain"></button><button type="button" class="secondary" id="a2hsLater">Not now</button></div></div>
+ <div id="welcomeCard" hidden><b>Welcome to My Expenses</b><p>Add your first expense and it will show up here. Everything stays on this phone, and you can save a backup copy from the gear icon.</p><div class="a2hs-actions"><button type="button" class="primary" onclick="openAdd()">Add expense</button><button type="button" class="secondary" onclick="dismissWelcome()">Not now</button></div></div>
  <div id="backupBanner" hidden><div><b id="backupBannerTitle"></b><span id="backupBannerText"></span></div><button class="primary" type="button" onclick="shareBackup()">Back up now</button></div>
  <div class="summary expense-summary">
   <div class="card primary-spend"><small>Monthly Spending</small><div class="amount" id="expenseTotal">₹0</div></div>
@@ -226,7 +231,7 @@ const defaultIncCats=['Salary','Business','Interest','Gift','Other income'];
 let savedCats={expense:defaultExpCats,income:defaultIncCats};
 try{const parsed=JSON.parse(localStorage.getItem(CATKEY)||'null');if(parsed&&Array.isArray(parsed.expense)&&Array.isArray(parsed.income))savedCats=parsed}catch(e){}
 let expCats=savedCats.expense.slice().sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})), incCats=savedCats.income;
-let transactions=load(), currentType='expense', editingId=null;
+let transactions=[], txReady=false, currentType='expense', editingId=null;
 let calendarMonth='', selectedCalendarDate='', toastTimer=null;
 function showToast(message){const el=document.getElementById('appToast');if(!el)return;el.textContent=message;el.classList.remove('has-undo');el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
 function showUndoToast(message,undo){
@@ -253,16 +258,68 @@ function revealCategoryInput(){if(editingCatName!==null){editingCatName=null;ren
 function hideCategoryInput(){document.getElementById('categoryAddForm').hidden=true;document.getElementById('showCategoryInput').hidden=false;document.getElementById('newCategory').value=''}
 function timestampText(t){if(!t.created)return 'Time not recorded';return new Date(Number(t.created)).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true})}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+const txStore=(()=>{
+ const DB='myExpensesData',ST='kv',FLAG='myExpenses.txstore.v1',PRE=KEY+'.premigration';
+ let mode='ls',db=null,pending=null,inflight=false,waiters=[];
+ const open=()=>new Promise((res,rej)=>{
+  if(!window.indexedDB)return rej(new Error('no idb'));
+  const r=indexedDB.open(DB,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore(ST,{keyPath:'k'});
+  r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();db=null};d.onclose=()=>{db=null};res(d)};
+  r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'));
+ });
+ const withDb=async fn=>{
+  if(!db)db=await open();
+  try{return await fn(db)}catch(e){if(e&&e.name==='InvalidStateError'){db=await open();return await fn(db)}throw e}
+ };
+ const rec=()=>withDb(d=>new Promise((res,rej)=>{const q=d.transaction(ST,'readonly').objectStore(ST).get('transactions');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)}));
+ const put=json=>withDb(d=>new Promise((res,rej)=>{const t=d.transaction(ST,'readwrite');t.objectStore(ST).put({k:'transactions',json,at:Date.now()});t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error)}));
+ const lsGet=()=>{try{return localStorage.getItem(KEY)}catch(e){return null}};
+ const valid=raw=>{try{return Array.isArray(JSON.parse(raw))}catch(e){return false}};
+ const cleanupPre=()=>{try{const at=Number(localStorage.getItem(PRE+'.at')||0);if(at&&Date.now()-at>30*86400000){localStorage.removeItem(PRE);localStorage.removeItem(PRE+'.at')}}catch(e){}};
+ async function init(){
+  let flag=null;try{flag=localStorage.getItem(FLAG)}catch(e){}
+  try{db=await Promise.race([open(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))])}
+  catch(e){if(flag==='idb')throw e;mode='ls';const raw=lsGet();return valid(raw)?JSON.parse(raw):[]}
+  const r=await rec();
+  if(r&&valid(r.json)){mode='idb';try{localStorage.setItem(FLAG,'idb')}catch(e){}cleanupPre();return JSON.parse(r.json)}
+  // nothing in IndexedDB yet: migrate what is in localStorage (kept untouched until verified)
+  const raw=lsGet(),pre=localStorage.getItem(PRE);
+  const source=valid(raw)?raw:(flag==='idb'&&valid(pre)?pre:null),json=source||'[]';
+  try{await put(json);const back=await rec();if(!back||back.json!==json)throw new Error('verify failed')}
+  catch(e){mode='ls';return source?JSON.parse(source):[]}
+  mode='idb';try{localStorage.setItem(FLAG,'idb')}catch(e){}
+  if(source&&source===raw&&raw!=='[]'){try{localStorage.setItem(PRE,raw);localStorage.setItem(PRE+'.at',String(Date.now()));localStorage.removeItem(KEY)}catch(e){}}
+  return JSON.parse(json);
+ }
+ async function flush(){
+  if(inflight)return;inflight=true;
+  try{while(pending!==null){const j=pending;pending=null;await put(j)}}catch(e){showSaveError()}
+  inflight=false;const w=waiters;waiters=[];w.forEach(r=>r());
+ }
+ function write(arr){
+  const json=JSON.stringify(arr);
+  if(mode==='ls'){try{localStorage.setItem(KEY,json)}catch(e){showSaveError()}return Promise.resolve()}
+  pending=json;return new Promise(res=>{waiters.push(res);flush()});
+ }
+ const readJSON=()=>mode==='ls'?Promise.resolve(lsGet()):rec().then(r=>r&&r.json);
+ return {init,write,readJSON,busy:()=>inflight||pending!==null,get mode(){return mode}};
+})();
+function showSaveError(){try{showToast('Couldn’t save your data. Please make a backup and reload the app.')}catch(e){}}
+function showLoadError(){const e=document.getElementById('dataError');if(e)e.hidden=false}
 function save(){
- localStorage.setItem(KEY,JSON.stringify(transactions));
- // A storage event does not fire in the tab that made the change, so refresh
- // this dashboard immediately and notify any other open app instances.
+ if(!txReady){showToast('Still opening your data. Please try again in a moment.');return}
+ txStore.write(transactions).then(()=>{try{if('BroadcastChannel' in window){const channel=new BroadcastChannel('myExpenses.sync.v1');channel.postMessage({type:'transactions-updated',at:Date.now()});channel.close()}}catch(e){}});
  render();
  if(window.renderChaiModule)window.renderChaiModule();
- try{if('BroadcastChannel' in window){const channel=new BroadcastChannel('myExpenses.sync.v1');channel.postMessage({type:'transactions-updated',at:Date.now()});channel.close()}}catch(e){}
 }
-function refreshFromStorage(){const raw=localStorage.getItem(KEY)||'[]';if(raw!==JSON.stringify(transactions)){transactions=load();render()}try{const rawCats=localStorage.getItem(CATKEY)||'null';if(rawCats!==JSON.stringify({expense:expCats,income:incCats})){const c=JSON.parse(rawCats);if(c&&Array.isArray(c.expense)&&Array.isArray(c.income)){expCats=c.expense;incCats=c.income;if(document.getElementById('categories').classList.contains('active'))renderCategoryManager()}}}catch(e){}const theme=localStorage.getItem(THEMEKEY);if(theme&&theme!==document.getElementById('themeSelect')?.value)setTheme(theme);}
-window.refreshExpenseApp=function(){transactions=load();render();if(window.renderChaiModule)window.renderChaiModule()};
+async function refreshTx(){
+ if(!txReady||txStore.busy())return;
+ try{const raw=(await txStore.readJSON())||'[]';if(txStore.busy())return;
+  if(raw!==JSON.stringify(transactions)){transactions=JSON.parse(raw);render();if(window.renderChaiModule)window.renderChaiModule();refreshActiveView()}}catch(e){}
+}
+function refreshFromStorage(){refreshTx();try{const rawCats=localStorage.getItem(CATKEY)||'null';if(rawCats!==JSON.stringify({expense:expCats,income:incCats})){const c=JSON.parse(rawCats);if(c&&Array.isArray(c.expense)&&Array.isArray(c.income)){expCats=c.expense;incCats=c.income;if(document.getElementById('categories').classList.contains('active'))renderCategoryManager()}}}catch(e){}const theme=localStorage.getItem(THEMEKEY);if(theme&&theme!==document.getElementById('themeSelect')?.value)setTheme(theme);}
+window.refreshExpenseApp=function(){refreshTx()};
 
 function monthItems(m){return transactions.filter(t=>t.date&&t.date.slice(0,7)===m)}
 function sum(arr,type){return arr.filter(t=>t.type===type).reduce((s,t)=>s+Number(t.amount),0)}
@@ -319,15 +376,25 @@ function paintA2HS(){
  const c=document.getElementById('a2hsCard');if(!c)return;
  const until=Number(localStorage.getItem('myExpenses.a2hs.until')||0),show=!isStandalone()&&Date.now()>until&&(isIOS()||!!a2hsEvt);
  c.hidden=!show;if(!show)return;
- const ios=!a2hsEvt;
+ const ios=!a2hsEvt,empty=transactions.length===0;
  document.getElementById('a2hsTitle').textContent=ios?'Add this app to your Home Screen':'Install My Expenses';
- document.getElementById('a2hsText').textContent=ios?'iPhone can erase a website’s saved data after about 7 days of not using it. An app on your Home Screen is protected, and opens like a normal app.':'Opens like a normal app and keeps your data safe.';
- document.getElementById('a2hsSteps').style.display=ios?'':'none';
- const main=document.getElementById('a2hsMain');main.textContent=ios?'Back up now':'Install app';
+ document.getElementById('a2hsText').textContent=ios?(empty?'Install first, then add your expenses. iPhone can erase a website’s saved data after about 7 days of not using it, but an app on your Home Screen is protected.':'iPhone can erase a website’s saved data after about 7 days of not using it. An app on your Home Screen is protected, and opens like a normal app.'):'Opens like a normal app and keeps your data safe.';
+ const steps=document.getElementById('a2hsSteps');steps.style.display=ios?'':'none';
+ steps.querySelector('summary').textContent=empty?'How to install (2 steps)':'How to install (3 steps)';
+ steps.querySelector('ol').innerHTML=empty?'<li>In Safari, tap the Share button, then <b style="display:inline">Add to Home Screen</b>.</li><li>Open My Expenses from your Home Screen and add your first expense there.</li>':'<li>Tap <b style="display:inline">Back up now</b> and save the file to Files or iCloud Drive. The installed app starts empty, so you will restore from this file.</li><li>In Safari, tap the Share button, then <b style="display:inline">Add to Home Screen</b>.</li><li>Open My Expenses from your Home Screen, tap the gear, choose <b style="display:inline">Restore backup</b> and pick your file.</li>';
+ if(ios&&empty)steps.open=true;
+ const main=document.getElementById('a2hsMain');main.textContent=ios?'Back up now':'Install app';main.style.display=(ios&&empty)?'none':'';
  main.onclick=ios?()=>shareBackup():async()=>{try{a2hsEvt.prompt();await a2hsEvt.userChoice}catch(e){}a2hsEvt=null;paintA2HS()};
  document.getElementById('a2hsLater').onclick=()=>{localStorage.setItem('myExpenses.a2hs.until',String(Date.now()+14*86400000));paintA2HS()};
 }
 paintA2HS();
+function renderWelcome(){
+ const c=document.getElementById('welcomeCard');if(!c||!txReady)return;
+ if(transactions.length>0){try{localStorage.setItem('myExpenses.welcome.done','1')}catch(e){}}
+ let done=false;try{done=localStorage.getItem('myExpenses.welcome.done')==='1'}catch(e){}
+ c.hidden=done||transactions.length>0;
+}
+function dismissWelcome(){try{localStorage.setItem('myExpenses.welcome.done','1')}catch(e){}renderWelcome()}
 function renderHomeChai(){
  if(!document.getElementById('homeChai'))return;
  const s=chaiStats();
@@ -339,7 +406,7 @@ function renderHomeChai(){
 }
 setInterval(()=>{renderHomeChai();if(typeof window.renderChaiModule==='function')window.renderChaiModule()},30000);
 function render(){
- renderHomeChai();
+ renderHomeChai();renderWelcome();paintA2HS();
  const m=monthNow(), items=monthItems(m).filter(t=>t.type==='expense'), expenses=transactions.filter(t=>t.type==='expense');
  document.getElementById('monthLabel').textContent=new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(new Date());
  document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'});
@@ -541,7 +608,6 @@ function restoreSnapshot(id){
   });
  }).catch(()=>showToast('Could not restore that snapshot.'));
 }
-setTimeout(()=>{saveSnapshot('auto').then(renderSnapshots).catch(()=>{})},1500);
 function backupJSON(){let data={app:'My Expenses',version:2,exportedAt:new Date().toISOString(),transactions,categories:{expense:expCats,income:incCats},theme:localStorage.getItem(THEMEKEY)||'terracotta',chaiSettings:(()=>{try{return JSON.parse(localStorage.getItem('myExpenses.chai.settings.v1')||'null')}catch(e){return null}})(),chaiOC:(()=>{try{return JSON.parse(localStorage.getItem('myExpenses.chai.oc.v1')||'[]')}catch(e){return []}})()};download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'my-expenses-backup-'+today()+'.json');localStorage.setItem('myExpenses.lastBackup.v1',String(Date.now()));updateBackupReminder();document.getElementById('backupStatus').textContent='Backup exported: '+new Date().toLocaleString('en-IN')}
 function exportCSV(){let rows=[['Date','Amount INR','Category','Description'],...transactions.filter(t=>t.type==='expense').map(t=>[t.date,t.amount,t.category,t.description])];let csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'my-expenses-'+today()+'.csv')}
 async function shareBackup(){let data={app:'My Expenses',version:2,exportedAt:new Date().toISOString(),transactions,categories:{expense:expCats,income:incCats},theme:localStorage.getItem(THEMEKEY)||'terracotta',chaiSettings:(()=>{try{return JSON.parse(localStorage.getItem('myExpenses.chai.settings.v1')||'null')}catch(e){return null}})(),chaiOC:(()=>{try{return JSON.parse(localStorage.getItem('myExpenses.chai.oc.v1')||'[]')}catch(e){return []}})()};let file=new File([JSON.stringify(data,null,2)],'my-expenses-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My Expenses backup',text:'Save this backup to iCloud Drive or Google Drive.'});localStorage.setItem('myExpenses.lastBackup.v1',String(Date.now()));updateBackupReminder()}catch(e){}}else backupJSON()}
@@ -568,7 +634,9 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   }).catch(()=>{});
   if(applyButton)applyButton.addEventListener('click',async()=>{const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else{await reg?.update().catch(()=>{});window.location.reload()}});
 }
+document.body.classList.add('txloading');
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
+txStore.init().then(list=>{transactions=Array.isArray(list)?list:[];txReady=true;document.body.classList.remove('txloading');render();if(window.renderChaiModule)window.renderChaiModule();setTimeout(()=>{saveSnapshot('auto').then(renderSnapshots).catch(()=>{})},1500)}).catch(e=>{document.body.classList.remove('txloading');showLoadError()});
 </script>
-<script src="./chai-module.js?v=21"></script>
+<script src="./chai-module.js?v=22"></script>
 </body></html>

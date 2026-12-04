@@ -390,8 +390,8 @@ function addEntry(owner,kind){
   // Always render from the latest saved transaction snapshot. This also
   // covers iOS Home Screen/PWA resumes where background JS may be suspended.
   function refreshChaiFromStorage(){
-    try{const latest=JSON.parse(localStorage.getItem('myExpenses.transactions.v1')||'[]');if(Array.isArray(latest))transactions=latest;}catch(e){}
     ocList=readOC();
+    if(typeof refreshTx==='function')refreshTx();
     renderModule();
   }
   window.renderChaiModule=renderModule;
