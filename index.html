@@ -125,6 +125,14 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 body.txloading main,body.txloading nav{visibility:hidden}
 #dataError{position:fixed;inset:0;z-index:60;background:#fff9f4f5;display:flex;align-items:center;justify-content:center;padding:28px}#dataError[hidden]{display:none}#dataError>div{max-width:340px;text-align:center}#dataError b{display:block;font-size:18px;margin-bottom:8px}#dataError p{color:var(--muted);line-height:1.5;margin:0 0 16px}
 #welcomeCard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:14px;margin:12px 0}#welcomeCard[hidden]{display:none}#welcomeCard>b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}#welcomeCard p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.crow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}.crow:last-child{border-bottom:0}
+.crow .cgo{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:14px 6px 14px 16px;cursor:pointer;font-size:16px;color:var(--ink)}
+.crow .cgo:focus-visible,.crow .cpen:focus-visible{outline:2px solid var(--theme);outline-offset:-2px}
+.crow .cn{flex:1;min-width:0;font-weight:500}.crow .cc{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}.crow .cx{color:var(--muted);font-size:20px;line-height:1}
+.crow .cpen{all:unset;box-sizing:border-box;width:50px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);border-left:1px solid var(--line);margin:10px 0}
+.crow .cpen svg{width:18px;height:18px}
+.catedit-actions button{flex:1}
+.catdel{all:unset;display:block;margin-top:14px;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;padding:4px 0}
 </style>
 </head>
 <body>
@@ -161,7 +169,7 @@ body.txloading main,body.txloading nav{visibility:hidden}
  <div class="formcard calendar-card"><div class="month-nav"><button type="button" aria-label="Previous month" onclick="shiftCalendar(-1)">‹</button><strong id="calendarMonthLabel"></strong><button type="button" aria-label="Next month" onclick="shiftCalendar(1)">›</button></div><div class="calendar-grid" id="financialCalendar"></div><div class="calendar-legend"><span>● Spending recorded</span><span>Tap a date for details</span></div><div id="calendarDayDetail"></div></div>
 </section>
 <section class="view" id="categoryDetail">
- <div class="sectionhead"><button class="secondary" type="button" onclick="showView('dashboard')">← Back</button><span class="subtle">Category spending history</span></div>
+ <div class="sectionhead"><button class="secondary" type="button" onclick="showView(window._detailFrom||'dashboard')">← Back</button><span class="subtle">Category spending history</span></div>
  <h2 id="detailCategoryTitle" style="margin:8px 2px"></h2>
  <div id="categoryDetailContent"></div>
 </section>
@@ -218,7 +226,7 @@ body.txloading main,body.txloading nav{visibility:hidden}
  <div class="sectionhead"><h2>Categories</h2><button class="secondary cat-add-trigger" type="button" id="showCategoryInput" onclick="revealCategoryInput()">＋ Add</button></div>
  <div id="categoryAddForm" hidden><input id="newCategory" maxlength="30" placeholder="New category name" aria-label="New category name" onkeydown="if(event.key==='Enter')addCategory();if(event.key==='Escape')hideCategoryInput()"><div class="catedit-actions"><button type="button" class="primary" onclick="addCategory()">Save</button><button type="button" class="secondary" onclick="hideCategoryInput()">Cancel</button></div></div>
  <div id="categoryList" class="catlist"></div>
- <p class="cat-note">Tap a category to rename or delete it.</p>
+ <p class="cat-note">Tap a category to see its spending. Tap the pencil to rename or delete it.</p>
 </section>
 </main>
 <nav><button class="active" data-view="dashboard" onclick="showView('dashboard')">Home</button><button data-view="categories" onclick="showView('categories')">Categories</button><button data-view="reports" onclick="showView('reports')">Reports</button></nav>
@@ -427,7 +435,7 @@ function render(){
 function txHTML(t,showDelete=false){const dateText=new Date(t.date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});return `<div class="transaction"><div class="dot">↗</div><div class="txinfo"><div><span class="txcategory">${escapeHTML(t.category)}</span></div>${t.description?`<div class="txdescription">${escapeHTML(t.description)}</div>`:''}<div class="txmeta">${dateText}</div><div class="date-time">Time: ${timestampText(t)}</div></div><div class="txamt">${fmt(t.amount)}</div>${showDelete?`<div class="txactions"><button type="button" class="editbtn" onclick="openEdit('${escapeHTML(t.id)}')" aria-label="Edit transaction">Edit</button><button type="button" class="danger" onclick="deleteTx('${escapeHTML(t.id)}')" aria-label="Delete transaction">Delete</button></div>`:''}</div>`}
 function spendingGroups(items){const groups={};items.filter(t=>t.type==='expense').forEach(t=>{let name=t.category;if(name==='Tea & Cigarettes'){const kind=t.chaiMeta?.kind||(/cigarette/i.test(t.description||'')?'cigarette':'tea');name=kind==='cigarette'?'Cigarettes':'Tea'}groups[name]=(groups[name]||0)+Number(t.amount)});return groups}
 function renderTopSpending(items){const sorted=Object.entries(spendingGroups(items)).sort((a,b)=>b[1]-a[1]),total=sum(items,'expense'),top=sorted.slice(0,3);document.getElementById('topSpending').innerHTML=top.length?top.map(([name,value],i)=>`<div class="barrow"><button class="category-link" type="button" onclick="openCategoryDetail(decodeURIComponent('${encodeURIComponent(name)}'))" aria-label="View ${escapeHTML(name)} transactions"><div class="barlabel"><span><span class="rank">${i+1}.</span>${escapeHTML(name)}</span><b>${fmt(value)} · ${total?Math.round(value/total*100):0}%</b></div><div class="bar"><span style="width:${total?Math.max(2,value/total*100):0}%"></span></div></button></div>`).join(''):'<div class="empty">No expenses recorded this month.</div>'}
-function openCategoryDetail(category){document.getElementById('detailCategoryTitle').textContent=category;renderCategoryDetail(category);showView('categoryDetail')}
+function openCategoryDetail(category){const cur=document.querySelector('.view.active');if(cur&&cur.id!=='categoryDetail')window._detailFrom=cur.id;document.getElementById('detailCategoryTitle').textContent=category;renderCategoryDetail(category);showView('categoryDetail')}
 function renderCategoryDetail(category){const all=transactions.filter(t=>t.type==='expense'&&(t.category===category||(category==='Tea'&&t.category==='Tea & Cigarettes'&&(t.chaiMeta?.kind!=='cigarette'))||(category==='Cigarettes'&&t.category==='Tea & Cigarettes'&&(t.chaiMeta?.kind==='cigarette'||/cigarette/i.test(t.description||''))))).sort((a,b)=>b.date.localeCompare(a.date)||Number(b.created||0)-Number(a.created||0));const total=sum(all,'expense'),months={};all.forEach(t=>{const m=(t.date||'').slice(0,7)||'Unknown month';months[m]=(months[m]||0)+Number(t.amount)});const monthly=Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0]));document.getElementById('categoryDetailContent').innerHTML=`<div class="detail-summary"><span class="subtle">Total spent · ${all.length} transactions</span><strong>${fmt(total)}</strong></div><div class="sectionhead"><h2>Monthly breakdown</h2></div>${monthly.length?monthly.map(([m,v])=>`<div class="barlabel" style="padding:8px 2px;border-bottom:1px solid var(--line)"><span>${escapeHTML(monthTitle(m))}</span><b>${fmt(v)}</b></div>`).join(''):'<div class="empty">No spending recorded in this category.</div>'}<div class="sectionhead"><h2>All transactions</h2><span class="subtle">${all.length} records</span></div>${all.length?all.map(t=>txHTML(t,false)).join(''):'<div class="empty">No transactions in this category yet.</div>'}`}
 
 function renderSpendingInsights(){
@@ -515,10 +523,11 @@ let editingCatName=null;
 function renderCategoryManager(){
  expCats.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
  document.getElementById('categoryList').innerHTML=expCats.map((c,i)=>{
-  if(c===editingCatName)return `<div class="catedit"><input id="catEditInput" maxlength="30" value="${escapeHTML(c)}" aria-label="Category name" onkeydown="if(event.key==='Enter')saveCatEdit();if(event.key==='Escape')cancelCatEdit()"><div class="catedit-actions"><button type="button" class="primary" onclick="saveCatEdit()">Save</button><button type="button" class="secondary" onclick="cancelCatEdit()">Cancel</button><button type="button" class="linkdanger" onclick="removeCategory(${i})" aria-label="Delete ${escapeHTML(c)} category">Delete</button></div><small>Renaming updates past transactions. Use an existing name to merge them.</small></div>`;
+  if(c===editingCatName)return `<div class="catedit"><input id="catEditInput" maxlength="30" value="${escapeHTML(c)}" aria-label="Category name" onkeydown="if(event.key==='Enter')saveCatEdit();if(event.key==='Escape')cancelCatEdit()"><div class="catedit-actions"><button type="button" class="primary" onclick="saveCatEdit()">Save</button><button type="button" class="secondary" onclick="cancelCatEdit()">Cancel</button></div><small>Renaming updates past transactions. Use an existing name to merge them.</small><button type="button" class="catdel" onclick="removeCategory(${i})">Delete category</button></div>`;
   const n=transactions.filter(t=>t.type==='expense'&&t.category===c).length;
-  return `<button type="button" class="catrow" onclick="startCatEdit(${i})" aria-label="Edit ${escapeHTML(c)} category"><span class="cn">${escapeHTML(c)}</span><span class="cc">${n||''}</span><span class="cx" aria-hidden="true">›</span></button>`}).join('')||'<div class="empty">No categories yet. Tap Add to create one.</div>'}
-function startCatEdit(i){hideCategoryInput();editingCatName=expCats[i]??null;renderCategoryManager();const el=document.getElementById('catEditInput');if(el){el.focus();el.select()}}
+  return `<div class="crow"><button type="button" class="cgo" onclick="openCategoryAt(${i})" aria-label="Show ${escapeHTML(c)} spending"><span class="cn">${escapeHTML(c)}</span><span class="cc">${n||''}</span><span class="cx" aria-hidden="true">›</span></button><button type="button" class="cpen" onclick="startCatEdit(${i})" aria-label="Rename or delete ${escapeHTML(c)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>`}).join('')||'<div class="empty">No categories yet. Tap Add to create one.</div>'}
+function openCategoryAt(i){if(expCats[i]!==undefined)openCategoryDetail(expCats[i])}
+function startCatEdit(i){hideCategoryInput();editingCatName=expCats[i]??null;renderCategoryManager();const el=document.getElementById('catEditInput');if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n)}catch(e){}}}
 function cancelCatEdit(){editingCatName=null;renderCategoryManager()}
 function saveCatEdit(){
  const old=editingCatName;if(old===null||!expCats.includes(old))return cancelCatEdit();
