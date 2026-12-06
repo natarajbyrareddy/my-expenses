@@ -137,6 +137,8 @@ body.txloading main,body.txloading nav{visibility:hidden}
 .hday-today{all:unset;font-size:12px;font-weight:600;color:var(--theme);cursor:pointer;margin-left:10px;text-decoration:underline}
 .hday-nav{display:flex;gap:6px}.hday-nav button{all:unset;box-sizing:border-box;width:34px;height:34px;border-radius:50%;background:var(--theme-soft);color:var(--theme);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;cursor:pointer}.hday-nav button:disabled{opacity:.3;cursor:default}.hday-nav button:focus-visible,.hday-link:focus-visible{outline:2px solid var(--theme);outline-offset:2px}
 .hday-sub{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-top:2px}.hday-link{all:unset;color:var(--theme);font-weight:600;font-size:13px;cursor:pointer}
+.prog-top{align-items:baseline;margin-bottom:10px}.prog-top span:first-child{font-size:14px}.prog-top b{font-size:22px;color:var(--ink)}
+.tally{display:flex;gap:6px}.tally i{flex:1;max-width:22px;aspect-ratio:1/1;border-radius:50%;border:1.5px solid #d9cfc8;box-sizing:border-box;background:transparent}.tally i.on{background:var(--theme);border-color:var(--theme)}.tally i.over{background:#c77d0a;border-color:#c77d0a}
 </style>
 </head>
 <body>
@@ -354,8 +356,15 @@ function chaiStats(){
  return {paidCig,paidTea,ocCig,ocTea,cig:paidCig+ocCig,tea:paidTea+ocTea,lastTs:stamps.length?Math.max(...stamps):0,target:Number(st.target)||0,minGap:Number(st.minGap)||0};
 }
 function progHTML(n,target){
- const over=n>target,left=target-n,pct=Math.min(100,Math.round(n/target*100));
- return '<div class="prog'+(over?' over':'')+'"><div class="prog-top"><span><b>'+n+'</b> of '+target+' cigarettes</span><span>'+(over?(n-target)+' over':left===0?'target reached':left+' left')+'</span></div><div class="prog-track"><i style="width:'+pct+'%"></i></div></div>';
+ const over=n>target,left=target-n,total=Math.max(n,target);
+ const right=over?(n-target)+' over':left===0?'target reached':left+' left';
+ let vis;
+ if(total<=20){
+  vis='<div class="tally" role="img" aria-label="'+n+' of '+target+' cigarettes">'+Array.from({length:total},(_,i)=>'<i class="'+(i<n?(i>=target?'over':'on'):'')+'"></i>').join('')+'</div>';
+ }else{
+  vis='<div class="prog-track"><i style="width:'+Math.min(100,Math.round(n/target*100))+'%"></i></div>';
+ }
+ return '<div class="prog'+(over?' over':'')+'"><div class="prog-top"><span><b>'+n+'</b> of '+target+' cigarettes</span><span>'+right+'</span></div>'+vis+'</div>';
 }
 function chaiDur(m){
  if(m<60)return m+'m';
@@ -669,5 +678,5 @@ document.body.classList.add('txloading');
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
 txStore.init().then(list=>{transactions=Array.isArray(list)?list:[];txReady=true;document.body.classList.remove('txloading');render();if(window.renderChaiModule)window.renderChaiModule();setTimeout(()=>{saveSnapshot('auto').then(renderSnapshots).catch(()=>{})},1500)}).catch(e=>{document.body.classList.remove('txloading');showLoadError()});
 </script>
-<script src="./chai-module.js?v=22"></script>
+<script src="./chai-module.js?v=23"></script>
 </body></html>
