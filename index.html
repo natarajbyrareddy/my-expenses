@@ -64,7 +64,7 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .rtx>span{min-width:0}.rtx .rt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtx small{display:block;color:var(--muted);font-size:12px}.rtx b{white-space:nowrap}
 #appToast.has-undo{display:flex;align-items:center;width:max-content}.toast-undo{all:unset;box-sizing:border-box;margin-left:16px;padding:4px 2px;color:var(--theme-mid);font-weight:700;cursor:pointer;text-decoration:underline}
 .top .gear{order:1}.top .top-right{order:2}
-.home-chai{cursor:pointer}.home-chai .hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.home-chai .hc-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.home-chai .hc-tile small{display:block;color:var(--muted);font-size:13px}.home-chai .hc-tile b{display:block;font-size:30px;font-weight:650;line-height:1.1;margin:3px 0 2px;font-variant-numeric:tabular-nums}.home-chai .hc-tile b.zero{color:var(--muted);font-weight:500}.home-chai .hc-tile span{color:var(--muted);font-size:12px}
+.home-chai{cursor:pointer}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.hc-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}.hc-tile small{display:block;color:var(--muted);font-size:13px}.hc-tile b{display:block;font-size:30px;font-weight:650;line-height:1.1;margin:3px 0 2px;font-variant-numeric:tabular-nums}.hc-tile b.zero{color:var(--muted);font-weight:500}.hc-tile span{color:var(--muted);font-size:12px}
 .prog{margin:12px 0 2px}.prog-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}.prog-top b{color:var(--ink);font-weight:650}.prog-track{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.prog-track i{display:block;height:100%;border-radius:6px;background:var(--theme)}.hc-last{font-size:13px;color:var(--muted);margin-top:10px}.hc-last b{color:var(--ink)}
 .home-since,.chai-since{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .since-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -91,12 +91,12 @@ input,select{width:100%;border:1px solid var(--line);background:white;border-rad
 .today-breakdown>div:first-child{padding-left:0}
 .today-breakdown>div+div{border-left:1px solid var(--line)}
 .today-breakdown span{font-size:12px}
-.home-chai .hc-grid{gap:0;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
-.home-chai .hc-tile{background:none;border:0;border-radius:0;padding:0 14px}
-.home-chai .hc-tile:first-child{padding-left:0}
-.home-chai .hc-tile+.hc-tile{border-left:1px solid var(--line)}
-.home-chai .hc-tile small{font-size:14px}
-.home-chai .hc-tile span{font-size:13px}
+.hc-grid{gap:0;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.hc-tile{background:none;border:0;border-radius:0;padding:0 14px}
+.hc-tile:first-child{padding-left:0}
+.hc-tile+.hc-tile{border-left:1px solid var(--line)}
+.hc-tile small{font-size:14px}
+.hc-tile span{font-size:13px}
 #backupBanner{background:#fff;border:1px solid var(--line);border-left:4px solid var(--theme);border-radius:14px;padding:12px 14px;box-shadow:none}
 #backupBanner b{font-size:15px;color:var(--ink)}
 #backupBanner>div{font-size:13px;color:var(--muted)}
@@ -139,6 +139,10 @@ body.txloading main,body.txloading nav{visibility:hidden}
 .hday-sub{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-top:2px}.hday-link{all:unset;color:var(--theme);font-weight:600;font-size:13px;cursor:pointer}
 .prog-top{align-items:baseline;margin-bottom:10px}.prog-top span:first-child{font-size:14px}.prog-top b{font-size:22px;color:var(--ink)}
 .tally{display:flex;gap:6px}.tally i{flex:1;max-width:22px;aspect-ratio:1/1;border-radius:50%;border:1.5px solid #d9cfc8;box-sizing:border-box;background:transparent}.tally i.on{background:var(--theme);border-color:var(--theme)}.tally i.over{background:#c77d0a;border-color:#c77d0a}
+.hc-tile b{display:block}.hc-tile b .of{font-size:20px;font-weight:400;color:var(--muted)}
+.ttrack{height:6px;border-radius:3px;background:var(--line);margin:8px 0;overflow:hidden}.ttrack i{display:block;height:100%;border-radius:3px;background:var(--theme)}.ttrack.over i{background:#c77d0a}
+.hc-tile .tstat{display:block;color:var(--ink);font-weight:600;font-size:13px}.hc-tile .tstat.tover{color:#a66300}
+.hc-cap{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -162,7 +166,7 @@ body.txloading main,body.txloading nav{visibility:hidden}
   <div class="card primary-spend"><small>Monthly Spending</small><div class="amount" id="expenseTotal">₹0</div></div>
   <div class="card today-card"><div class="today-card-head hday-head"><div><label class="hday-label"><span id="homeDayText">Today’s expenses</span><span aria-hidden="true" class="hday-caret">▼</span><input type="date" id="homeDayPick" aria-label="Choose a date"></label><button type="button" class="hday-today" id="homeBackToday" style="display:none">Back to today</button></div><div class="hday-nav"><button type="button" id="homeDayPrev" aria-label="Previous day">‹</button><button type="button" id="homeDayNext" aria-label="Next day">›</button></div></div><div class="today-total" id="todayExpenseTotal">₹0</div><div class="hday-sub"><span id="todayTransactionCount">0 transactions</span><button type="button" class="hday-link" id="homeDayEntries">View entries ›</button></div><div class="today-breakdown"><div><span>Tea</span><strong id="todayTeaTotal">₹0</strong></div><div><span>Cigarettes</span><strong id="todayCigaretteTotal">₹0</strong></div><div><span>Other expenses</span><strong id="todayOtherTotal">₹0</strong></div></div></div>
   <div class="card home-since" id="homeSince"></div>
-  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid"><div class="hc-tile"><small>Cigarettes</small><b id="homeCigCount">0</b><span id="homeCigSub">None yet</span></div><div class="hc-tile"><small>Chai</small><b id="homeTeaCount">0</b><span id="homeTeaSub">None yet</span></div></div><div id="homeChaiProg"></div></div>
+  <div class="card home-chai" id="homeChai" role="link" tabindex="0" aria-label="Open Chai tab" onclick="showView('chai')" onkeydown="if(event.key==='Enter')showView('chai')"><div class="today-card-head"><small>Today's cigarettes &amp; chai</small><span>incl. OC</span></div><div class="hc-grid" id="homeChaiTiles"></div></div>
  </div>
 </header>
  <div class="sectionhead"><h2>Quick actions</h2><span class="subtle" id="todayLabel"></span></div>
@@ -416,13 +420,20 @@ function renderWelcome(){
  c.hidden=done||transactions.length>0;
 }
 function dismissWelcome(){try{localStorage.setItem('myExpenses.welcome.done','1')}catch(e){}renderWelcome()}
-function renderHomeChai(){
- if(!document.getElementById('homeChai'))return;
- const s=chaiStats();
+function tilesHTML(s,cap){
  const sub=(p,f)=>p+f===0?'None yet':p+' bought'+(f?' · '+f+' OC':'');
- const put=(n,total,t)=>{const el=document.getElementById('home'+n+'Count');el.textContent=total;el.classList.toggle('zero',total===0);document.getElementById('home'+n+'Sub').textContent=t};
- put('Cig',s.cig,sub(s.paidCig,s.ocCig));put('Tea',s.tea,sub(s.paidTea,s.ocTea));
- document.getElementById('homeChaiProg').innerHTML=s.target>0?progHTML(s.cig,s.target):'';
+ let cig,bar='',stat='';
+ if(s.target>0){
+  const over=s.cig>s.target,left=s.target-s.cig;
+  cig='<b'+(s.cig===0?' class="zero"':'')+'>'+s.cig+'<span class="of"> / '+s.target+'</span></b>';
+  bar='<div class="ttrack'+(over?' over':'')+'"><i style="width:'+Math.min(100,Math.round(s.cig/s.target*100))+'%"></i></div>';
+  stat='<span class="tstat'+(over?' tover':'')+'">'+(over?(s.cig-s.target)+' over':left===0?'Target reached':left+' left')+'</span>';
+ }else cig='<b'+(s.cig===0?' class="zero"':'')+'>'+s.cig+'</b>';
+ return '<div class="hc-tile"><small>Cigarettes</small>'+cig+bar+stat+'<span>'+sub(s.paidCig,s.ocCig)+'</span></div><div class="hc-tile"><small>Chai</small><b'+(s.tea===0?' class="zero"':'')+'>'+s.tea+'</b><span>'+sub(s.paidTea,s.ocTea)+'</span></div>'+(cap?'<div class="hc-cap">'+cap+'</div>':'');
+}
+function renderHomeChai(){
+ const el=document.getElementById('homeChaiTiles');if(!el)return;
+ el.innerHTML=tilesHTML(chaiStats());
  paintSince(document.getElementById('homeSince'),'card home-since');
 }
 setInterval(()=>{renderHomeChai();if(typeof window.renderChaiModule==='function')window.renderChaiModule()},30000);
@@ -678,5 +689,5 @@ document.body.classList.add('txloading');
 setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render();
 txStore.init().then(list=>{transactions=Array.isArray(list)?list:[];txReady=true;document.body.classList.remove('txloading');render();if(window.renderChaiModule)window.renderChaiModule();setTimeout(()=>{saveSnapshot('auto').then(renderSnapshots).catch(()=>{})},1500)}).catch(e=>{document.body.classList.remove('txloading');showLoadError()});
 </script>
-<script src="./chai-module.js?v=23"></script>
+<script src="./chai-module.js?v=24"></script>
 </body></html>
