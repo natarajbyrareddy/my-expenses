@@ -14,13 +14,17 @@
   /* ---------- storage ---------- */
   const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
   const readEntries = () => { const a = readJSON(ENT_KEY, []); return Array.isArray(a) ? a.filter(e => e && e.id && e.date) : []; };
+  const OLD_SIG = DEFAULT_PRESETS.map(p => [p.id, p.name, p.ml, p.price].join('|'));
+  const normList = a => (Array.isArray(a) ? a : []).map((p, i) => ({ id: p.id || 'p' + i, name: String(p.name || 'Drink'), ml: Math.max(0, Number(p.ml) || 0), price: Math.max(0, Number(p.price) || 0) }));
   const readSettings = () => {
     const s = readJSON(SET_KEY, {}) || {};
-    const list = Array.isArray(s.presets) && s.presets.length ? s.presets : DEFAULT_PRESETS;
-    return {
-      presets: list.map((p, i) => ({ id: p.id || 'p' + i, name: String(p.name || 'Drink'), ml: Math.max(0, Number(p.ml) || 0), price: Math.max(0, Number(p.price) || 0) })),
-      weeklyLimit: Math.max(0, Math.round(Number(s.weeklyLimit) || 0))
-    };
+    let pr = { my: [], group: [], oc: [] };
+    if (Array.isArray(s.presets)) {
+      // older format: one shared list. The built-in starter drinks are dropped; a list you customised is kept for each person.
+      const sig = s.presets.map(p => [p.id, p.name, p.ml, p.price].join('|'));
+      if (!(sig.length === OLD_SIG.length && sig.every((x, i) => x === OLD_SIG[i]))) { const l = normList(s.presets); pr = { my: l.map(x => ({ ...x })), group: l.map(x => ({ ...x })), oc: l.map(x => ({ ...x, price: 0 })) }; }
+    } else if (s.presets && typeof s.presets === 'object') pr = { my: normList(s.presets.my), group: normList(s.presets.group), oc: normList(s.presets.oc) };
+    return { presets: pr, weeklyLimit: Math.max(0, Math.round(Number(s.weeklyLimit) || 0)) };
   };
   let entries = readEntries();
   let settings = readSettings();
@@ -57,7 +61,7 @@
   const isPast = () => vd() !== todayStr();
   const stampFor = day => day === todayStr() ? Date.now() : new Date(day + 'T12:00:00').getTime() + entries.filter(e => e.date === day).length * 1000;
   let who = 'my';
-  let histOpen = false, histFilter = 'all', histEdit = null, presetEdit = null;
+  let histOpen = false, histFilter = 'all', histEdit = null, presetEdit = null, presetWho = 'my', presetAt = 'settings';
 
   /* ---------- expenses: every paid drink (Me or Group) is also an expense, category "Drinks" ---------- */
   const TXP = 'bz-';
@@ -87,7 +91,7 @@
 
   /* ---------- actions ---------- */
   function addDrink(presetId) {
-    const p = settings.presets.find(x => x.id === presetId); if (!p) return;
+    const p = (settings.presets[who] || []).find(x => x.id === presetId); if (!p) return;
     const day = vd();
     const rec = { id: newId(), date: day, created: stampFor(day), owner: who, name: p.name, ml: p.ml, price: who === 'oc' ? 0 : p.price, ...(isPast() ? { backfilled: true } : {}) };
     entries.push(rec);
@@ -109,17 +113,12 @@
   function weekHTML() {
     const t = todayStr(), ws = weekStart(t), we = shift(ws, 6), L = settings.weeklyLimit;
     const w = entries.filter(e => e.date >= ws && e.date <= we), mine = w.filter(isMine);
-    const n = mine.length, over = L > 0 && n > L, left = L - n;
-    const spMe = sum(w.filter(e => e.owner === 'my'), 'price'), spGr = sum(w.filter(e => e.owner === 'group'), 'price');
-    let h = `<div class="bz-top"><span>This week</span><span>${shortDate(ws)} – ${shortDate(we)}</span></div>`;
-    h += `<div class="bz-big">${n}${L > 0 ? `<em> / ${L}</em>` : ''}<small> drinks</small></div>`;
-    if (L > 0) {
-      h += `<div class="bz-bar${over ? ' over' : ''}"><i style="width:${Math.min(100, Math.round(n / L * 100))}%"></i></div>`;
-      h += `<div class="bz-note${over ? ' over' : ''}">${over ? (n - L) + ' over your limit' : left === 0 ? 'Limit reached' : left + ' left this week'}</div>`;
-    } else h += `<div class="bz-line">Set a weekly limit under Drinks &amp; limit to see your progress.</div>`;
-    h += `<div class="bz-line">${fmtMl(sum(mine, 'ml'))} · Me + OC. Group drinks aren’t counted.</div>`;
-    h += `<div class="bz-line">${money(spMe + spGr)} spent · Me ${money(spMe)} · Group ${money(spGr)}</div>`;
-    return h;
+    const n = mine.length, over = L > 0 && n > L, left = L - n, spent = sum(w, 'price');
+    const q = fmtMl(sum(mine, 'ml')).match(/^([\d.,]+)\s*(.*)$/) || ['', '0', 'ml'];
+    const note = L > 0 ? `<div class="bz-bar${over ? ' over' : ''}"><i style="width:${Math.min(100, Math.round(n / L * 100))}%"></i></div><span class="bz-sub"><b>${over ? (n - L) + ' over' : left === 0 ? 'Limit reached' : left + ' left'}</b></span>` : '<span class="bz-sub">No limit set</span>';
+    return `<div class="bz-top"><span>This week</span><span>${shortDate(ws)} – ${shortDate(we)}</span></div>
+      <div class="bz-tiles"><div class="bz-tile${over ? ' over' : ''}"><small>Drinks</small><div class="bz-num"><b>${n}</b>${L > 0 ? `<em> / ${L}</em>` : ''}</div>${note}</div>
+      <div class="bz-tile"><small>Quantity</small><div class="bz-num"><b>${q[1]}</b><em> ${q[2]}</em></div><span class="bz-sub">${money(spent)} spent</span></div></div>`;
   }
   function todayHTML() {
     const d = vd(), t = todayStr(), rows = entries.filter(e => e.date === d);
@@ -131,21 +130,29 @@
   }
   function quickHTML() {
     const past = isPast();
-    const btns = settings.presets.map(p => `<button type="button" class="bz-q" data-add="${esc(p.id)}"><b>${esc(p.name)}</b><span>${fmtMl(p.ml)} · ${who === 'oc' ? 'free' : money(p.price)}</span></button>`).join('');
+    const list = settings.presets[who] || [];
+    const btns = list.map(p => `<button type="button" class="bz-q" data-add="${esc(p.id)}"><b>${esc(p.name)}</b><span>${fmtMl(p.ml)} · ${who === 'oc' ? 'free' : money(p.price)}</span></button>`).join('');
+    const editor = presetEdit === 'new' && presetAt === 'quick' && presetWho === who ? presetEditHTML({ id: 'new', name: '', ml: 0, price: 0 }, true, who) : '';
+    const emptyMsg = !list.length && !editor ? `<div class="bz-line" style="margin:0 0 10px">No drinks added for ${WHO_NAME[who]} yet. Add the ones you want, then tap them to log a drink.</div>` : '';
     return `<div class="sectionhead"><h2>Quick add</h2><span class="subtle" id="bzAddTo" style="${past ? 'color:var(--theme);font-weight:650' : ''}">${past ? 'Adding to ' + esc(dayLabel(vd())) : WHO_HINT[who]}</span></div>
       <div class="bz-seg" id="bzWho">${['my', 'group', 'oc'].map(o => `<button type="button" data-who="${o}" class="${who === o ? 'on' : ''}">${WHO_NAME[o]}</button>`).join('')}</div>
-      <div class="bz-qgrid">${btns}<button type="button" class="bz-q ghost" id="bzUndo"><b>Undo last</b></button></div>`;
+      ${editor}${emptyMsg}<div class="bz-qgrid">${btns}<button type="button" class="bz-q ghost" data-act="padd" data-who="${who}" data-at="quick"><b>＋ Add drink</b></button><button type="button" class="bz-q ghost" id="bzUndo"><b>Undo last</b></button></div>`;
   }
   const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-  function presetEditHTML(p, isNew) {
-    return `<div class="bz-edit" data-pid="${esc(p.id)}"><div class="field"><label>Drink name</label><input data-f="name" maxlength="30" value="${esc(p.name)}" placeholder="e.g. Beer"></div><div class="row"><div class="field"><label>Quantity (ml)</label><input data-f="ml" type="number" min="0" step="1" inputmode="numeric" value="${p.ml || ''}"></div><div class="field"><label>Price (₹)</label><input data-f="price" type="number" min="0" step="0.01" inputmode="decimal" value="${p.price || ''}"></div></div><div class="bz-actions"><button type="button" class="primary" data-act="psave">Save</button><button type="button" class="secondary" data-act="pcancel">Cancel</button></div>${!isNew && settings.presets.length > 1 ? '<button type="button" class="bz-del" data-act="pdel">Delete this drink</button>' : ''}</div>`;
+  function presetEditHTML(p, isNew, w) {
+    w = w || presetWho;
+    return `<div class="bz-edit" data-pid="${esc(p.id)}"><div class="field"><label>Drink name</label><input data-f="name" maxlength="30" value="${esc(p.name)}" placeholder="e.g. Beer"></div><div class="row"><div class="field"><label>Quantity (ml)</label><input data-f="ml" type="number" min="0" step="1" inputmode="numeric" value="${p.ml || ''}"></div><div class="field"${w === 'oc' ? ' style="display:none"' : ''}><label>Price (₹)</label><input data-f="price" type="number" min="0" step="0.01" inputmode="decimal" value="${p.price || ''}"></div></div><div class="bz-actions"><button type="button" class="primary" data-act="psave">Save</button><button type="button" class="secondary" data-act="pcancel">Cancel</button></div>${!isNew ? '<button type="button" class="bz-del" data-act="pdel">Delete this drink</button>' : ''}</div>`;
   }
   function settingsHTML() {
-    const rows = settings.presets.map(p => p.id === presetEdit ? presetEditHTML(p, false) : `<div class="bz-prow"><div><b>${esc(p.name)}</b><span>${fmtMl(p.ml)} · ${money(p.price)}</span></div><button type="button" class="bz-pen" data-act="pedit" data-pid="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${PEN}</button></div>`).join('');
-    const adding = presetEdit === 'new' ? presetEditHTML({ id: 'new', name: '', ml: 0, price: 0 }, true) : '';
-    return `<div class="bz-cardhead"><h3>Drinks &amp; limit</h3><button type="button" class="secondary bz-small" data-act="padd">＋ Add drink</button></div>
-      <div class="field"><label for="bzLimit">Weekly limit (number of drinks, 0 for none)</label><input id="bzLimit" type="number" min="0" step="1" inputmode="numeric" value="${settings.weeklyLimit || ''}" placeholder="0"></div>
-      ${adding}<div class="bz-plist">${rows}</div>`;
+    const sec = (w, title) => {
+      const list = settings.presets[w] || [];
+      const rows = list.map(p => p.id === presetEdit && presetWho === w && presetAt === 'settings' ? presetEditHTML(p, false, w) : `<div class="bz-prow"><div><b>${esc(p.name)}</b><span>${fmtMl(p.ml)}${w === 'oc' ? '' : ' · ' + money(p.price)}</span></div><button type="button" class="bz-pen" data-act="pedit" data-pid="${esc(p.id)}" data-who="${w}" aria-label="Edit ${esc(p.name)}">${PEN}</button></div>`).join('');
+      const adding = presetEdit === 'new' && presetWho === w && presetAt === 'settings' ? presetEditHTML({ id: 'new', name: '', ml: 0, price: 0 }, true, w) : '';
+      return `<div class="bz-cardhead" style="margin-top:14px"><h3>${title}</h3><button type="button" class="secondary bz-small" data-act="padd" data-who="${w}" data-at="settings">＋ Add</button></div>${adding}<div class="bz-plist">${rows || '<div class="bz-line">Nothing added yet.</div>'}</div>`;
+    };
+    return `<div class="bz-cardhead"><h3>Weekly limit</h3></div>
+      <div class="field"><label for="bzLimit">Drinks per week (0 for none)</label><input id="bzLimit" type="number" min="0" step="1" inputmode="numeric" value="${settings.weeklyLimit || ''}" placeholder="0"></div>
+      ${sec('my', 'My drinks')}${sec('group', 'Group drinks')}${sec('oc', 'OC drinks')}`;
   }
   function historyHTML() {
     const all = entries.slice().sort((a, b) => b.date.localeCompare(a.date) || Number(b.created || 0) - Number(a.created || 0));
@@ -174,19 +181,20 @@
 
   /* ---------- editing ---------- */
   function savePreset(box) {
-    const g = n => box.querySelector('[data-f="' + n + '"]').value, id = box.dataset.pid;
-    const name = g('name').trim(), ml = Math.round(Number(g('ml')) || 0), price = Math.round((Number(g('price')) || 0) * 100) / 100;
+    const g = n => box.querySelector('[data-f="' + n + '"]').value, id = box.dataset.pid, w = presetWho;
+    const name = g('name').trim(), ml = Math.round(Number(g('ml')) || 0), price = w === 'oc' ? 0 : Math.round((Number(g('price')) || 0) * 100) / 100;
     if (!name) return toast('Enter a name for the drink.');
     if (!(ml > 0)) return toast('Enter the quantity in ml.');
-    if (id === 'new') settings.presets.push({ id: newId(), name, ml, price });
-    else { const p = settings.presets.find(x => x.id === id); if (p) { p.name = name; p.ml = ml; p.price = price; } }
+    const list = settings.presets[w] = settings.presets[w] || [];
+    if (id === 'new') list.push({ id: newId(), name, ml, price });
+    else { const p = list.find(x => x.id === id); if (p) { p.name = name; p.ml = ml; p.price = price; } }
     presetEdit = null; saveSettings(); render(); toast('Drink saved.');
   }
   function deletePreset(id) {
-    if (settings.presets.length <= 1) return toast('Keep at least one drink.');
-    const p = settings.presets.find(x => x.id === id); if (!p) return;
-    settings.presets = settings.presets.filter(x => x.id !== id); presetEdit = null; saveSettings(); render();
-    undoToast(p.name + ' removed. Past entries are kept.', () => { settings.presets.push(p); saveSettings(); render(); });
+    const w = presetWho, list = settings.presets[w] || [], idx = list.findIndex(x => x.id === id); if (idx < 0) return;
+    const p = list[idx];
+    settings.presets[w] = list.filter(x => x.id !== id); presetEdit = null; saveSettings(); render();
+    undoToast(p.name + ' removed. Past entries are kept.', () => { const l = settings.presets[w] = settings.presets[w] || []; l.splice(Math.min(idx, l.length), 0, p); saveSettings(); render(); });
   }
   function saveEdit(box) {
     const g = n => box.querySelector('[data-f="' + n + '"]').value, id = box.dataset.id, e = entries.find(x => x.id === id); if (!e) return;
@@ -215,9 +223,9 @@
       if (t.closest('#bzHistBtn')) { histOpen = !histOpen; histEdit = null; return renderMain(); }
       const b = t.closest('[data-act]'); if (!b) return;
       const a = b.dataset.act, box = b.closest('.bz-edit');
-      if (a === 'padd') { presetEdit = 'new'; return renderSettings(); }
-      if (a === 'pedit') { presetEdit = b.dataset.pid; return renderSettings(); }
-      if (a === 'pcancel') { presetEdit = null; return renderSettings(); }
+      if (a === 'padd') { presetEdit = 'new'; presetWho = b.dataset.who || who; presetAt = b.dataset.at || 'settings'; render(); const f = document.querySelector('.bz-edit[data-pid="new"] [data-f="name"]'); if (f) f.focus(); return; }
+      if (a === 'pedit') { presetEdit = b.dataset.pid; presetWho = b.dataset.who || 'my'; presetAt = 'settings'; return render(); }
+      if (a === 'pcancel') { presetEdit = null; return render(); }
       if (a === 'psave') return savePreset(box);
       if (a === 'pdel') return deletePreset(box.dataset.pid);
       if (a === 'hedit') { histEdit = b.dataset.id; return renderMain(); }
@@ -273,6 +281,8 @@
 .bz-actions{display:flex;gap:8px;margin-top:10px}.bz-actions button{flex:1;padding:9px 16px;border:1.5px solid var(--theme);box-sizing:border-box}
 .bz-del{all:unset;display:block;margin-top:14px;color:var(--red);font-weight:600;font-size:14px;cursor:pointer}
 .bz-hrow{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.bz-hinfo{flex:1;min-width:0}.bz-hinfo b{display:block;font-weight:600}.bz-hinfo span{display:block;font-size:13px;color:var(--muted);margin-top:2px}.bz-hamt{font-weight:600;white-space:nowrap}.bz-hbtns{display:flex;gap:6px;margin-top:8px}.bz-hbtns button{padding:8px 10px;font-size:12px;border-radius:9px}
+.bz-tiles{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}.bz-tile{min-width:0;padding:0 12px 0 0}.bz-tile+.bz-tile{padding:0 0 0 14px;border-left:1px solid var(--line)}.bz-tile small{display:block;font-size:14px;color:var(--muted)}.bz-num{display:flex;align-items:baseline;gap:4px;margin:2px 0 4px}.bz-num b{font-size:32px;font-weight:650;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}.bz-num em{font-style:normal;font-size:20px;color:var(--muted)}.bz-sub{display:block;font-size:13px;color:var(--muted)}.bz-sub b{color:var(--ink);font-weight:650}.bz-tile.over .bz-sub b{color:#a66300}.bz-tile .bz-bar{margin:4px 0 6px}
+
 `;
     document.head.appendChild(style);
     const section = document.createElement('section'); section.className = 'view'; section.id = 'booze';

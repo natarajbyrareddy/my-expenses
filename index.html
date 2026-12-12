@@ -692,5 +692,5 @@ setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render
 txStore.init().then(list=>{transactions=Array.isArray(list)?list:[];txReady=true;document.body.classList.remove('txloading');if(window.reconcileBooze)reconcileBooze();render();if(window.renderChaiModule)window.renderChaiModule();setTimeout(()=>{saveSnapshot('auto').then(renderSnapshots).catch(()=>{})},1500)}).catch(e=>{document.body.classList.remove('txloading');showLoadError()});
 </script>
 <script src="./chai-module.js?v=24"></script>
-<script src="./booze-module.js?v=3"></script>
+<script src="./booze-module.js?v=4"></script>
 </body></html>
