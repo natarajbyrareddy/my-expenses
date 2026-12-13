@@ -143,6 +143,7 @@ body.txloading main,body.txloading nav{visibility:hidden}
 .ttrack{height:6px;border-radius:3px;background:var(--line);margin:8px 0;overflow:hidden}.ttrack i{display:block;height:100%;border-radius:3px;background:var(--theme)}.ttrack.over i{background:#c77d0a}
 .hc-tile .tstat{display:block;color:var(--ink);font-weight:600;font-size:13px}.hc-tile .tstat.tover{color:#a66300}
 .hc-cap{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:10px}
+.linkbtn{all:unset;color:var(--theme);font-weight:600;font-size:14px;cursor:pointer;display:inline-block;margin-top:8px}.linkbtn:focus-visible{outline:2px solid var(--theme);outline-offset:2px}.newcat{background:#fffaf7;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}.newcat input{width:100%}
 </style>
 </head>
 <body>
@@ -199,7 +200,9 @@ body.txloading main,body.txloading nav{visibility:hidden}
    </div>
   </div>
  </div>
-  <div class="field"><label>Category</label><select id="category"></select></div>
+  <div class="field"><label for="category">Category</label><select id="category"></select>
+   <div id="newCatRow" class="newcat" hidden><input id="newCatInline" maxlength="30" placeholder="New category name" aria-label="New category name" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCategory()}if(event.key==='Escape')cancelInlineCategory()"><div class="catedit-actions"><button type="button" class="primary" onclick="saveInlineCategory()">Add category</button><button type="button" class="secondary" onclick="cancelInlineCategory()">Cancel</button></div></div>
+   <button type="button" class="linkbtn" onclick="openCategoryPanel()">Edit categories</button></div>
   <div class="field"><label>Description (optional)</label><input id="description" maxlength="80" placeholder="What was it for?"></div>
   <div class="field"><label>Date</label><input id="date" type="date" required></div>
   <button class="primary" type="submit">Save transaction</button>
@@ -233,13 +236,13 @@ body.txloading main,body.txloading nav{visibility:hidden}
  <div class="formcard"><div class="note" style="margin:0 0 8px">Once a day, when you open the app, it keeps a copy of your data on this phone (the last 7 versions). Use one to undo a big mistake. Snapshots live in this browser only, so they don’t replace a backup file.</div><div id="snapshotList"></div><button class="secondary" type="button" onclick="manualSnapshot()" style="margin-top:10px;width:100%">Take snapshot now</button></div>
 </section>
 <section class="view" id="categories">
- <div class="sectionhead"><h2>Categories</h2><button class="secondary cat-add-trigger" type="button" id="showCategoryInput" onclick="revealCategoryInput()">＋ Add</button></div>
+ <div class="sectionhead"><div style="display:flex;align-items:center;gap:10px"><button class="secondary" type="button" onclick="closeCategoryPanel()">← Back</button><h2>Categories</h2></div><button class="secondary cat-add-trigger" type="button" id="showCategoryInput" onclick="revealCategoryInput()">＋ Add</button></div>
  <div id="categoryAddForm" hidden><input id="newCategory" maxlength="30" placeholder="New category name" aria-label="New category name" onkeydown="if(event.key==='Enter')addCategory();if(event.key==='Escape')hideCategoryInput()"><div class="catedit-actions"><button type="button" class="primary" onclick="addCategory()">Save</button><button type="button" class="secondary" onclick="hideCategoryInput()">Cancel</button></div></div>
  <div id="categoryList" class="catlist"></div>
- <p class="cat-note">Tap a category to see its spending. Tap the pencil to rename or delete it.</p>
+ <p class="cat-note">Tap a category to see its spending. Tap the pencil to rename or delete it. Tea &amp; Cigarettes and Drinks are used by their own tabs.</p>
 </section>
 </main>
-<nav><button class="active" data-view="dashboard" onclick="showView('dashboard')">Home</button><button data-view="categories" onclick="showView('categories')">Categories</button><button data-view="reports" onclick="showView('reports')">Reports</button></nav>
+<nav><button class="active" data-view="dashboard" onclick="showView('dashboard')">Home</button><button data-view="reports" onclick="showView('reports')">Reports</button></nav>
 <script>
 const KEY='myExpenses.transactions.v1';
 const CATKEY='myExpenses.categories.v1';
@@ -544,8 +547,8 @@ function renderReports(){
  html+=vals[hi]>0?`<div class="dstat">Highest day: ${dayLabel2(days[hi])} · ${fmt(vals[hi])}${done>0?' · No-spend days: '+nospend+' of '+done:''}</div>`:'';
  html+=`<div id="dayPanel">${dayPanelHTML(reportDay)}</div>`;
  // categories with change vs last month
- html+='<div class="sectionhead"><h2>Expenses by category</h2><span class="subtle">Change vs '+shortMonth(pm)+'</span></div>';
- html+=sorted.length?sorted.map(([c,v])=>{let chip='';if(pAll.length){const pv=pGroups[c];if(pv===undefined)chip='<span class="rd new">new</span>';else{const d=v-pv;if(Math.abs(d)>=0.005)chip=`<span class="rd ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</span>`}}return `<div class="barrow"><div class="barlabel"><span>${escapeHTML(c)} · ${total?Math.round(v/total*100):0}%${chip}</span><b>${fmt(v)}</b></div><div class="bar"><span style="width:${total?Math.max(2,v/total*100):0}%"></span></div></div>`}).join(''):'<div class="empty">No expenses for this month.</div>';
+ html+='<div class="sectionhead"><h2>Expenses by category</h2><span class="subtle">Tap for details · change vs '+shortMonth(pm)+'</span></div>';
+ html+=sorted.length?sorted.map(([c,v])=>{let chip='';if(pAll.length){const pv=pGroups[c];if(pv===undefined)chip='<span class="rd new">new</span>';else{const d=v-pv;if(Math.abs(d)>=0.005)chip=`<span class="rd ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</span>`}}return `<div class="barrow"><button class="category-link" type="button" onclick="openCategoryDetail(decodeURIComponent('${encodeURIComponent(c)}'))" aria-label="View ${escapeHTML(c)} transactions"><div class="barlabel"><span>${escapeHTML(c)} · ${total?Math.round(v/total*100):0}%${chip}</span><b>${fmt(v)}</b></div><div class="bar"><span style="width:${total?Math.max(2,v/total*100):0}%"></span></div></button></div>`}).join(''):'<div class="empty">No expenses for this month.</div>';
  // largest expenses with notes
  const largest=a.filter(t=>!t.chaiMeta).sort((x,y)=>Number(y.amount)-Number(x.amount)).slice(0,5);
  html+='<div class="sectionhead"><h2>Largest expenses</h2><span class="subtle">Tap to edit</span></div>';
@@ -560,7 +563,23 @@ const THEMES={terracotta:{main:'#c95732',soft:'#fde9df',mid:'#f8d2c1'},burgundy:
 function setTheme(name){const legacy={'#315fc1':'terracotta','#e05a47':'terracotta','#754ed0':'burgundy','#078b79':'sage'};if(!THEMES[name])name=legacy[String(name).toLowerCase()]||'terracotta';const t=THEMES[name];document.documentElement.style.setProperty('--theme',t.main);document.documentElement.style.setProperty('--theme-soft',t.soft);document.documentElement.style.setProperty('--theme-mid',t.mid);localStorage.setItem(THEMEKEY,name);const select=document.getElementById('themeSelect');if(select)select.value=name;document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#fff9f4')}
 function handleThemeSelect(value){setTheme(value)}
 function persistCats(){localStorage.setItem(CATKEY,JSON.stringify({expense:expCats,income:incCats}))}
-function setType(){currentType='expense';document.getElementById('formTitle').textContent='Add expense';document.getElementById('category').innerHTML=expCats.map(x=>`<option value="${escapeHTML(x)}">${escapeHTML(x)}</option>`).join('')}
+function setType(){currentType='expense';document.getElementById('formTitle').textContent='Add expense';const sel=document.getElementById('category'),prev=sel.value;sel.innerHTML=expCats.map(x=>`<option value="${escapeHTML(x)}">${escapeHTML(x)}</option>`).join('')+'<option value="__new__">＋ New category…</option>';if(prev&&prev!=='__new__'&&[...sel.options].some(o=>o.value===prev))sel.value=prev}
+let prevCategory='';
+function showInlineCategory(){document.getElementById('newCatRow').hidden=false;const i=document.getElementById('newCatInline');i.value='';i.focus()}
+function hideInlineCategory(){document.getElementById('newCatRow').hidden=true;document.getElementById('newCatInline').value=''}
+function cancelInlineCategory(){hideInlineCategory();const sel=document.getElementById('category');sel.value=[...sel.options].some(o=>o.value===prevCategory&&o.value!=='__new__')?prevCategory:(sel.options[0]&&sel.options[0].value!=='__new__'?sel.options[0].value:'')}
+function saveInlineCategory(){
+ const name=document.getElementById('newCatInline').value.trim();
+ if(!name){showToast('Enter a category name.');return}
+ if(name.toLowerCase()==='tea & cigarettes'){showToast('That name is reserved for the Chai tab.');return}
+ const existing=expCats.find(c=>c.toLowerCase()===name.toLowerCase());
+ let chosen=existing;
+ if(!existing){expCats.push(name);expCats.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));persistCats();chosen=name;showToast('Category added.')}
+ setType();hideInlineCategory();document.getElementById('category').value=chosen;prevCategory=chosen;
+}
+function openCategoryPanel(){window._catFrom=document.querySelector('.view.active')?.id||'add';showView('categories')}
+function closeCategoryPanel(){const to=window._catFrom&&window._catFrom!=='categories'?window._catFrom:'add';showView(to);if(to==='add')setType()}
+document.getElementById('category').addEventListener('change',e=>{if(e.target.value==='__new__')showInlineCategory();else{prevCategory=e.target.value;hideInlineCategory()}});
 let editingCatName=null;
 function renderCategoryManager(){
  expCats.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
@@ -602,7 +621,7 @@ function calculateExpression(expression){
 }
 function calcKey(key){const field=document.getElementById('amount');if(key==='C'){field.value='';return}if(key==='back'){field.value=field.value.slice(0,-1);return}if(key==='= '||key==='='){try{field.value=String(calculateExpression(field.value));showToast('Calculation complete.')}catch(e){showToast('Enter a valid calculation.')}return}field.value+=key;}
 document.querySelectorAll('.calc-grid button').forEach(button=>button.addEventListener('click',()=>calcKey(button.dataset.key)));
-document.getElementById('txForm').addEventListener('submit',e=>{e.preventDefault();let amount;try{amount=calculateExpression(document.getElementById('amount').value)}catch(err){showToast('Enter a valid amount or calculation.');return}if(!(amount>0)){showToast('Enter an amount greater than zero.');return}const values={type:'expense',amount,category:document.getElementById('category').value,description:document.getElementById('description').value.trim(),date:document.getElementById('date').value};if(!values.date){showToast('Please select a transaction date.');return}let message;if(editingId!==null){const index=transactions.findIndex(t=>String(t.id)===String(editingId));if(index<0){showToast('Could not find this transaction.');return}transactions[index]={...transactions[index],...values};editingId=null;message='Transaction updated successfully.'}else{transactions.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)),...values,created:Date.now()});message='Expense added successfully.'}save();selectedCalendarDate=values.date;calendarMonth=values.date.slice(0,7);document.querySelector('#txForm button[type=submit]').textContent='Save expense';document.querySelector('#add .sectionhead .subtle').textContent='New transaction';showView(window._editFrom&&window._editFrom!=='add'?window._editFrom:'dashboard');window._editFrom=null;showToast(message)});
+document.getElementById('txForm').addEventListener('submit',e=>{e.preventDefault();let amount;try{amount=calculateExpression(document.getElementById('amount').value)}catch(err){showToast('Enter a valid amount or calculation.');return}if(!(amount>0)){showToast('Enter an amount greater than zero.');return}if(document.getElementById('category').value==='__new__'){showToast('Enter a name for the new category, or choose an existing one.');document.getElementById('newCatInline').focus();return}const values={type:'expense',amount,category:document.getElementById('category').value,description:document.getElementById('description').value.trim(),date:document.getElementById('date').value};if(!values.date){showToast('Please select a transaction date.');return}let message;if(editingId!==null){const index=transactions.findIndex(t=>String(t.id)===String(editingId));if(index<0){showToast('Could not find this transaction.');return}transactions[index]={...transactions[index],...values};editingId=null;message='Transaction updated successfully.'}else{transactions.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)),...values,created:Date.now()});message='Expense added successfully.'}save();selectedCalendarDate=values.date;calendarMonth=values.date.slice(0,7);document.querySelector('#txForm button[type=submit]').textContent='Save expense';document.querySelector('#add .sectionhead .subtle').textContent='New transaction';showView(window._editFrom&&window._editFrom!=='add'?window._editFrom:'dashboard');window._editFrom=null;showToast(message)});
 function deleteTx(id){if(String(id).startsWith('bz-')){showToast('Drinks are deleted in the Drinks tab.');showView('booze');return}
  const tx=transactions.find(t=>String(t.id)===String(id));
  if(!tx){showToast('Transaction not found.');return}
@@ -692,5 +711,5 @@ setTheme(localStorage.getItem(THEMEKEY)||'terracotta');setType('expense');render
 txStore.init().then(list=>{transactions=Array.isArray(list)?list:[];txReady=true;document.body.classList.remove('txloading');if(window.reconcileBooze)reconcileBooze();render();if(window.renderChaiModule)window.renderChaiModule();setTimeout(()=>{saveSnapshot('auto').then(renderSnapshots).catch(()=>{})},1500)}).catch(e=>{document.body.classList.remove('txloading');showLoadError()});
 </script>
 <script src="./chai-module.js?v=24"></script>
-<script src="./booze-module.js?v=4"></script>
+<script src="./booze-module.js?v=5"></script>
 </body></html>
